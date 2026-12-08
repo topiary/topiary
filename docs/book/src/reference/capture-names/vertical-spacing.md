@@ -79,7 +79,7 @@ We'll apply a simplified set of JSON formatting queries that:
 
 That is, iterating over each `@LINEBREAK` type, we apply the following:
 
-```scheme
+```tsq
 (object . "{" @append_hardline @append_indent_start)
 (object "}" @prepend_hardline @prepend_indent_end .)
 (object (pair) @prepend_hardline)
@@ -276,7 +276,7 @@ are in a single-line (or, respectively, multi-line) context.
 
 ##### Example
 
-```scheme
+```tsq
 ; Allow (and enforce) the optional "|" before the first match case
 ; in OCaml if and only if the context is multi-line
 (
@@ -307,7 +307,7 @@ removed.
 
 ### Example
 
-```scheme
+```tsq
 ; Allow comments and type definitions to have a blank line above them
 [
   (comment)
@@ -326,7 +326,7 @@ prepended) to them.
 > `@prepend_delimiter`](insertion-and-deletion.md#append_delimiter--prepend_delimiter).
 > For example:
 >
-> ```scheme
+> ```tsq
 > (
 >   (block) @append_delimiter
 >   .
@@ -342,7 +342,7 @@ prepended) to them.
 
 ### Example
 
-```scheme
+```tsq
 ; Consecutive definitions must be separated by line breaks
 (
   (value_definition) @append_hardline
@@ -359,7 +359,7 @@ for multi-line nodes and to nothing for single-line nodes.
 
 ### Example
 
-```scheme
+```tsq
 ; Put an empty softline before dots, so that in multi-line constructs we start
 ; new lines for each dot.
 (_
@@ -375,7 +375,7 @@ for multi-line nodes and to a space for single-line nodes.
 
 ### Example
 
-```scheme
+```tsq
 ; Append spaced softlines, unless there is a comment following.
 (
   [
@@ -400,7 +400,7 @@ input document, otherwise it is a space.
 
 ### Example
 
-```scheme
+```tsq
 ; Input softlines before and after all comments. This means that the input
 ; decides if a comment should have line breaks before or after. But don't put a
 ; softline directly in front of commas or semicolons.
@@ -428,7 +428,7 @@ To be used on leaf nodes. The matched node will keep its trailing `\n` character
 
 ### Example
 
-```scheme
+```tsq
 ; keep trailing newlines
 (raw_text) @keep_whitespace
 ```

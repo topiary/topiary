@@ -24,7 +24,7 @@ formatted by another language.
 The initial injection schema supports a captured content node and a
 static injected language name:
 
-```scheme
+```tsq
 (
   (ocaml) @injection.content
   (#set! injection.language "ocaml")
@@ -41,7 +41,7 @@ Patterns without `@injection.content` do not inject anything.
 
 Dynamic language selection is also supported. For example, taking the language name from a Markdown code fence can be done using the `@injection.language` capture:
 
-```scheme
+```tsq
 (fenced_code_block
   (info_string
     (language) @injection.language

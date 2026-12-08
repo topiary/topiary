@@ -22,7 +22,7 @@ balanced.
 
 ### Example
 
-```scheme
+```tsq
 ; Start an indented block after these
 [
   "begin"
@@ -39,7 +39,7 @@ respectively, after) them.
 
 ### Example
 
-```scheme
+```tsq
 ; End the indented block before these
 [
   "end"
@@ -72,7 +72,7 @@ m%"
 Nickel considers these 2 strings above as equal because Nickel ignores indentation common to all lines of the multi line string. Otherwise, `@multi_line_string` would not be admissible in a Nickel formatter.
 
 Here is an example query for Nickel.
-```scheme
+```tsq
 (str_chunks_multi
   start: (multstr_start) @multi_line_string.start
   end: (multstr_end) @multi_line_string.end
@@ -85,7 +85,7 @@ As illustrated by this example, `@multi_line_string` requires both a `@multi_lin
 As furthermore illustrated by this example above, you can add an optional `#multi_line_string.last_insignificant!` predicate. It indicates that a line break can be introduced before the end delimiter if, in the input, the end delimiter is on the same line as the string's last non-whitespace line, as illustrated by `b"%` in the examples above. Nickel considers this not to change the string's value. Otherwise, `#multi_line_string.last_insignificant!` would not be admissible in a Nickel formatter. For example, Nix does consider this to change the string's value.
 
 Here is an example query for Nix.
-```scheme
+```tsq
 (indented_string_expression
   "''" @multi_line_string.start
   "''" @multi_line_string.end
@@ -100,7 +100,7 @@ As furthermore illustrated by this example above, you can add an optional `#mult
 
 ### Example
 
-```scheme
+```tsq
 (str_chunks_multi
   start: (multstr_start) @multi_line_string.start
   end: (multstr_end) @multi_line_string.end
@@ -115,7 +115,7 @@ indent all its lines, not just the first.
 
 ### Example
 
-```scheme
+```tsq
 (comment) @multi_line_indent_all
 ```
 
@@ -127,7 +127,7 @@ indentation for the node that is matched.
 
 ### Example
 
-```scheme
+```tsq
 ; line number directives must be alone on their line, and can't be indented
 (line_number_directive) @single_line_no_indent
 ```

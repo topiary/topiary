@@ -16,7 +16,7 @@ Note that `@append_delimiter` is a generalisation of `@append_space`
 
 ### Example
 
-```scheme
+```tsq
 ; Put a semicolon delimiter after field declarations, unless they already have
 ; one, in which case we do nothing.
 (
@@ -40,7 +40,7 @@ Remove the matched node from the output.
 
 ### Example
 
-```scheme
+```tsq
 ; Move semicolon after comments.
 (
   ";" @delete
