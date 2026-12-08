@@ -6,7 +6,7 @@ server, so editors can format files with Topiary through their built-in
 input and writes responses to standard output; editors start it
 themselves, so you won't normally run it by hand.
 
-```
+```man
 Run Topiary Language Server
 
 Usage: topiary lsp [OPTIONS]

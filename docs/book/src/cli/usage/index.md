@@ -6,7 +6,7 @@ own, dedicated help text.
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 CLI app for Topiary, the universal code formatter.
 
 Usage: topiary [OPTIONS] <COMMAND>
