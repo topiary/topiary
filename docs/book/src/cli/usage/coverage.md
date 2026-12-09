@@ -7,7 +7,7 @@ don't match anything.
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 Checks how much of the tree-sitter query is used
 
 Usage: topiary coverage [OPTIONS] <--language <LANGUAGE>|FILE>

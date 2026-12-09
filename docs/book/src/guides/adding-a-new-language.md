@@ -247,7 +247,7 @@ touch topiary-queries/queries/clang/injections.scm
 An injection query captures host syntax that should be formatted by the
 inner language:
 
-```scheme
+```tsq
 (
   (embedded_code) @injection.content
   (#set! injection.language "inner_language")

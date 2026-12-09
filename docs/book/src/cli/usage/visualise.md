@@ -8,7 +8,7 @@ input.ocaml | dot -T png -o output.png`.
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 Visualise the input's Tree-sitter parse tree
 
 Visualise generates a graph representation of the parse tree that can be rendered by

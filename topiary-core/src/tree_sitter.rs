@@ -109,7 +109,7 @@ impl TopiaryQuery {
 /// `(#set! injection.language "name")` property on the same pattern. For example,
 /// to mark every `(ocaml)` node within an `ocamllex` source as OCaml:
 ///
-/// ```scheme
+/// ```tsq
 /// ((ocaml) @injection.content
 ///  (#set! injection.language "ocaml"))
 /// ```

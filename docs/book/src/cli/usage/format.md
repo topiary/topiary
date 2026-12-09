@@ -2,7 +2,7 @@
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 Format inputs
 
 Usage: topiary format [OPTIONS] <--language <LANGUAGE>|FILES>
