@@ -68,6 +68,7 @@ example: `bin/changelog.nu --no-cc-header --save --section Added`
 - [#1356](https://github.com/topiary/topiary/pull/1356) Run ci tests with debug profile and skip benchmarks
 - [#1293](https://github.com/topiary/topiary/pull/1293) Extracted language and query resolution from `topiary-cli` into the new `topiary-resolver` crate, shared by the CLI and the language server.
 - [#1364](https://github.com/topiary/topiary/pull/1364) Use `tsq` language alias for Tree-sitter query markdown codeblocks
+- [#1367](https://github.com/topiary/topiary/pull/1367) Updated mdBook and theming for the Topiary Book
 
 ## v0.8.0 - Irresistible Ironwood - 2026-10-01
 
