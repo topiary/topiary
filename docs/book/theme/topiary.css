@@ -10,8 +10,12 @@
  *
  * mdBook's theme names are fixed by its templates and JavaScript, so
  * rather than adding a theme, we repurpose two: "light" and "coal" (see
- * default-theme and preferred-dark-theme in book.toml). The others
- * (rust, navy, ayu) are left as mdBook ships them.
+ * default-theme and preferred-dark-theme in book.toml). The others are
+ * hidden from the theme picker, but mdBook remembers a reader's choice
+ * in localStorage, so they are aliased to the Topiary palette (rust to
+ * light; navy and ayu to coal) to avoid stranding anyone who chose one
+ * before. Each alias matches the light or dark syntax highlighting that
+ * mdBook's JavaScript already pairs with it.
  *
  * Structure:
  * 1. Fonts, which are shared by all themes.
@@ -45,7 +49,7 @@ html {
 
 /* 2. Website tokens */
 
-.light, html:not(.js) {
+.light, .rust, html:not(.js) {
   --topiary-bg: #ffffff;
   --topiary-surface: #f3f6ef;
   --topiary-text: #1b2a12;
@@ -62,7 +66,7 @@ html {
   --copy-button-filter-hover: invert(77%) sepia(98%) saturate(5154%) hue-rotate(41deg) brightness(37%) contrast(84%);
 }
 
-.coal {
+.coal, .navy, .ayu {
   --topiary-bg: #0d1409;
   --topiary-surface: #151f10;
   --topiary-text: #e5ecde;
@@ -100,7 +104,7 @@ html {
    so they stay in keeping with either palette. The --blockquote-{tip,
    warning,caution}-color admonition colours are left as mdBook's,
    because they carry meaning that the brand colours would muddle. */
-.light, .coal, html:not(.js) {
+.light, .rust, .coal, .navy, .ayu, html:not(.js) {
   --bg: var(--topiary-bg);
   --fg: var(--topiary-text);
 
@@ -149,6 +153,12 @@ html {
 
   --blockquote-note-color: var(--topiary-hedge);
   --blockquote-important-color: var(--topiary-blossom);
+}
+
+/* Only Auto, Light and Coal are offered (see the aliases above). The
+   whole <li> is hidden, rather than the button, to leave no empty item */
+#mdbook-theme-list li:has(> :is(#mdbook-theme-rust, #mdbook-theme-navy, #mdbook-theme-ayu)) {
+  display: none;
 }
 
 /* As on the website. Heading anchors are unaffected, because mdBook's
