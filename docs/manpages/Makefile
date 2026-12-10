@@ -1,3 +1,8 @@
+# NOTE We assume that mdBook v0.4 (NOT v0.5), mdbook-man and
+# mdbook-manmunge are installed and available in the $PATH; none of
+# these are built from source. Ideally, just invoke this from its Nix
+# package, which does all that for you: nix build .#topiary-manpages.
+
 SOURCES := book.toml $(shell find src -type f 2>/dev/null)
 
 NAME := topiary
@@ -6,8 +11,6 @@ BUILD_PREFIX := $(BUILD_DIR)/$(NAME)
 
 MAN_DIR ?= "${HOME}/.local/share/man"
 
-# NOTE We assume that mdbook-manmunge is available in the $PATH. This
-# Makefile does not build mdbook-manmunge from source.
 MDBOOK_MANMUNGE := mdbook-manmunge
 
 all: $(BUILD_PREFIX).1.gz
