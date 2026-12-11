@@ -1,5 +1,7 @@
 {
   regression_tests = [
+    # Imports in an explicit format, and package imports
+    { text = import "notes.txt" as 'Text, package = import pkg },
     # Issue 973: Trailing whitespaces are semantically relevant
     {
       a =
