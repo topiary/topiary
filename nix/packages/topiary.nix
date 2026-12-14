@@ -211,37 +211,6 @@ let
     }
   );
 
-  # The Topiary Book is generated with nixpkgs' mdBook, but the man
-  # pages use an unmaintained plugin which is only compatible with
-  # mdBook v0.4, so we have a separate derivation for that. We can
-  # remove this once a better option exists...
-  mdbook-0-4 =
-    let
-      src = pkgs.fetchCrate {
-        pname = "mdbook";
-        version = "0.4.47";
-        hash = "sha256-ReayYpD6GIsc7B3+ekCU37tN4+knhei8P0BsJOZyz/U=";
-      };
-      cargoArtifacts = craneLib'.buildDepsOnly {
-        inherit src;
-        pname = "mdbook";
-        version = "0.4.47";
-      };
-    in
-    craneLib'.buildPackage {
-      inherit src cargoArtifacts;
-      pname = "mdbook";
-      version = "0.4.47";
-
-      # Tests require the guide directory which isn't included in the crate
-      doCheck = false;
-
-      meta = {
-        description = "Creates a book from markdown files";
-        mainProgram = "mdbook";
-      };
-    };
-
   mdbook-madman =
     let
       src = pkgs.fetchCrate {
@@ -294,30 +263,6 @@ let
       cp -r book/html/* $out
     '';
   };
-
-  mdbook-manmunge =
-    let
-      src = pkgs.fetchCrate {
-        pname = "mdbook-manmunge";
-        version = "0.0.1";
-        hash = "sha256-mrZTzzk9X71NC/nJME+FbQYM+epin5sByFA0RVhcvRw=";
-      };
-      cargoArtifacts = craneLib'.buildDepsOnly {
-        inherit src;
-        pname = "mdbook-manmunge";
-        version = "0.0.1";
-      };
-    in
-    craneLib'.buildPackage {
-      inherit src cargoArtifacts;
-      pname = "mdbook-manmunge";
-      version = "0.0.1";
-
-      meta = {
-        description = "mdBook pre- and post-processor to help munge (a subset of) the Topiary Book into manpages with mdbook-man";
-        mainProgram = "mdbook-manmunge";
-      };
-    };
 
   # The manpages are rendered from the Topiary Book's CLI chapters; see
   # [output.madman] in its book.toml
