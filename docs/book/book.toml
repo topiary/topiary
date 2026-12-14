@@ -15,6 +15,10 @@ additional-css = ["theme/topiary.css"]
 # The Topiary CLI's manpage, rendered from its chapters of the Book. It's
 # optional, so that the HTML can be built without the renderer; the
 # topiary-manpages Nix package requires it.
+#
+# Subcommands are headed by their names, rather than their chapters'
+# titles, which don't all name the subcommand and would otherwise clash
+# (e.g., config's "Configuration").
 [output.madman]
 optional = true
 manual = "Topiary Manual"
@@ -25,14 +29,14 @@ section = 1
 description = "universal code formatter"
 content = [
   "cli/usage/index.md",
-  "cli/usage/format.md",
-  "cli/usage/visualise.md",
-  "cli/usage/config.md",
-  "cli/usage/prefetch.md",
-  "cli/usage/coverage.md",
-  "cli/usage/completion.md",
-  "cli/usage/check-grammar.md",
-  "cli/usage/lsp.md",
+  { heading = "FORMAT", source = "cli/usage/format.md" },
+  { heading = "VISUALISE", source = "cli/usage/visualise.md" },
+  { heading = "CONFIG", source = "cli/usage/config.md" },
+  { heading = "PREFETCH", source = "cli/usage/prefetch.md" },
+  { heading = "COVERAGE", source = "cli/usage/coverage.md" },
+  { heading = "COMPLETION", source = "cli/usage/completion.md" },
+  { heading = "CHECK-GRAMMAR", source = "cli/usage/check-grammar.md" },
+  { heading = "LSP", source = "cli/usage/lsp.md" },
   "cli/configuration.md",
   "cli/dialogue.md",
 ]
