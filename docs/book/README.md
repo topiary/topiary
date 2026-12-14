@@ -16,6 +16,25 @@ $ nix develop
 $ mdbook serve
 ```
 
+### Manpages
+
+The Topiary CLI chapters are also rendered into the `topiary(1)`
+manpage, by the [`mdbook-madman`](https://github.com/topiary/mdbook-madman)
+renderer, which is included in the devshell. The chapters that it
+includes, and how they map onto the manpage's sections, are set in the
+`[output.madman]` table of `book.toml`. When changing those chapters (or
+that table), check the manpage too:
+
+```console
+$ mdbook build
+$ man -l book/madman/topiary.1
+```
+
+As the book has more than one output, `mdbook build` and `mdbook serve`
+write each to its own subdirectory of `book`, with the HTML in
+`book/html`. The renderer is optional, so the HTML can be built without
+it.
+
 Please keep the style guide (below) in mind when making changes, to help
 ensure consistency.
 
