@@ -11,3 +11,28 @@ git-repository-url = "https://github.com/topiary/topiary"
 default-theme = "light"
 preferred-dark-theme = "coal"
 additional-css = ["theme/topiary.css"]
+
+# The Topiary CLI's manpage, rendered from its chapters of the Book. It's
+# optional, so that the HTML can be built without the renderer; the
+# topiary-manpages Nix package requires it.
+[output.madman]
+optional = true
+manual = "Topiary Manual"
+
+[[output.madman.page]]
+name = "topiary"
+section = 1
+description = "universal code formatter"
+content = [
+  "cli/usage/index.md",
+  "cli/usage/format.md",
+  "cli/usage/visualise.md",
+  "cli/usage/config.md",
+  "cli/usage/prefetch.md",
+  "cli/usage/coverage.md",
+  "cli/usage/completion.md",
+  "cli/usage/check-grammar.md",
+  "cli/usage/lsp.md",
+  "cli/configuration.md",
+  "cli/dialogue.md",
+]

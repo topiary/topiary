@@ -9,6 +9,11 @@
   # CI overlay flake disables it.
   runBenchmark ? true,
 
+  # The timestamp used to date generated documentation (e.g., the
+  # manpages), for reproducibility. The flake passes the time of the last
+  # commit; otherwise, stdenv's default is used.
+  sourceDateEpoch ? null,
+
   # The following dependencies are hard to provide without using flakes, making
   # our “you don't have to use flakes” claim deceptive. We keep it like this for
   # now, and if someone complains we can find another solution. Context in
@@ -51,6 +56,7 @@ let
         callPackageNoOverrides
         cargoProfile
         runBenchmark
+        sourceDateEpoch
         ;
       inherit (topiaryUtils) prefetchLanguagesFile prefetchLanguagesNickelFile;
     })

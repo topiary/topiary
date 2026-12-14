@@ -7,6 +7,7 @@
 
   cargoProfile ? "release",
   runBenchmark ? true,
+  sourceDateEpoch ? null,
 }:
 
 let
@@ -14,6 +15,7 @@ let
     fileset
     optional
     optionals
+    optionalString
     makeOverridable
     ;
 
@@ -240,6 +242,30 @@ let
       };
     };
 
+  mdbook-madman =
+    let
+      src = pkgs.fetchCrate {
+        pname = "mdbook-madman";
+        version = "0.1.0";
+        hash = "sha256-FOVnXb+SFsRPXX+3Ju9F0SXki/AjFZ/Sxxxzr2U99Yo=";
+      };
+      cargoArtifacts = craneLib'.buildDepsOnly {
+        inherit src;
+        pname = "mdbook-madman";
+        version = "0.1.0";
+      };
+    in
+    craneLib'.buildPackage {
+      inherit src cargoArtifacts;
+      pname = "mdbook-madman";
+      version = "0.1.0";
+
+      meta = {
+        description = "An mdBook renderer for manpages";
+        mainProgram = "mdbook-madman";
+      };
+    };
+
   topiary-book = pkgs.stdenv.mkDerivation {
     pname = "topiary-book";
     version = "1.0";
@@ -259,9 +285,13 @@ let
       mdbook build
     '';
 
+    # The book has more than one output, so mdBook writes each to its own
+    # subdirectory. Only the HTML is wanted here; the manpages are built
+    # by topiary-manpages, so the madman renderer isn't needed (it's
+    # optional, in book.toml).
     installPhase = ''
       mkdir -p $out
-      cp -r book/* $out
+      cp -r book/html/* $out
     '';
   };
 
@@ -289,33 +319,43 @@ let
       };
     };
 
+  # The manpages are rendered from the Topiary Book's CLI chapters; see
+  # [output.madman] in its book.toml
   topiary-manpages = pkgs.stdenv.mkDerivation {
     pname = "topiary-manpages";
-    version = "1.0";
+    inherit (topiary-cli) version;
 
     src = fileset.toSource {
       root = ../..;
-      fileset = fileset.unions [
-        ../../docs/manpages
-        ../../docs/book/src/cli
-      ];
+      fileset = ../../docs/book;
     };
 
     nativeBuildInputs = [
-      pkgs.gzip
-      mdbook-0-4
-      pkgs.mdbook-man
-      mdbook-manmunge
+      pkgs.mdbook
+      mdbook-madman
     ];
 
+    # SOURCE_DATE_EPOCH dates the manpages. It's set here, rather than as
+    # an attribute, so that stdenv's default can't take precedence.
     buildPhase = ''
-      cd docs/manpages
-      make all
+      set -o pipefail
+      cd docs/book
+
+      ${optionalString (sourceDateEpoch != null) ''
+        export SOURCE_DATE_EPOCH=${toString sourceDateEpoch}
+      ''}
+      export MDBOOK_OUTPUT__MADMAN__SOURCE="Topiary ${topiary-cli.version}"
+      mdbook build 2>&1 | tee build.log
+
+      if grep WARN build.log; then
+        echo "Rendering the Topiary Book produced warnings" >&2
+        exit 1
+      fi
     '';
 
+    # Nix compresses the manpages itself
     installPhase = ''
-      MAN_DIR=$out/share/man \
-      make install
+      install -Dm644 book/madman/topiary.1 $out/share/man/man1/topiary.1
     '';
 
     meta = {
@@ -362,6 +402,7 @@ in
     topiary-queries
     topiary-book
     topiary-manpages
+    mdbook-madman
     ;
 
   default = topiary-cli;
