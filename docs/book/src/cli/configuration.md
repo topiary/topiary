@@ -25,7 +25,7 @@ the OS:
 | macOS   | `/Users/Alice/Library/Application Support/Topiary/languages.ncl` |
 | Windows | `C:\Users\Alice\AppData\Roaming\Topiary\config\languages.ncl`    |
 
-> **Note**\
+> [!NOTE]
 > On macOS, Topiary also looks in `~/.config/topiary`, as well as the
 > standard macOS configuration directory.
 
@@ -69,7 +69,7 @@ $ topiary config show-sources
 ╰───────────┴──────────────────────────────────────────────────────┴───────────────┴─────────╯
 ```
 
-> **Note**\
+> [!NOTE]
 >  Only the highest priority `queries` directory will be used.
 
 ### Configuration merging
@@ -116,13 +116,10 @@ To override only the indentation, use the following Nickel file:
 }
 ```
 
-<div class="warning">
-
-The merging semantics for Topiary's grammar configuration (see
-[below](#specifying-the-grammar)) is not yet fully defined; see issue
-[#861](https://github.com/topiary/topiary/issues/861).
-
-</div>
+> [!WARNING]
+> The merging semantics for Topiary's grammar configuration (see
+> [below](#specifying-the-grammar)) is not yet fully defined; see issue
+> [#861](https://github.com/topiary/topiary/issues/861).
 
 ## Configuration options
 
@@ -182,7 +179,7 @@ nickel = {
 },
 ```
 
-> **Note**\
+> [!NOTE]
 > If you want to link to a grammar file that has already been compiled
 > by Topiary itself, those look like
 > `~/.cache/topiary/<language>/<git-revision>/grammar.so` (or the equivalent

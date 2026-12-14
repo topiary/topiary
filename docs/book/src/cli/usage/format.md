@@ -59,7 +59,7 @@ Options:
 ```
 <!-- usage:end -->
 
-> **Note**\
+> [!NOTE]
 > `fmt` is a recognised alias of the `format` subcommand.
 
 When formatting inputs from disk, language selection is detected from
@@ -71,21 +71,18 @@ Valid language identifiers, as specified with `--language`, are defined
 as part of your Topiary configuration. See the [configuration](../configuration.md)
 chapter for more details.
 
-<div class="warning">
-
-Topiary will not accept a process substitution (or any other named pipe)
-as formatting input. Instead, arrange for a redirection into Topiary's
-standard input:
-
-```sh
-# This won't work
-topiary format <(some_command)
-
-# Do this instead
-some_command | topiary format --language LANGUAGE
-```
-
-</div>
+> [!WARNING]
+> Topiary will not accept a process substitution (or any other named pipe)
+> as formatting input. Instead, arrange for a redirection into Topiary's
+> standard input:
+>
+> ```sh
+> # This won't work
+> topiary format <(some_command)
+>
+> # Do this instead
+> some_command | topiary format --language LANGUAGE
+> ```
 
 ## Checking formatting
 
@@ -105,17 +102,14 @@ topiary format --check src/
 echo '{"foo":"bar"}' | topiary format --check --language json
 ```
 
-<div class="warning">
-
-Topiary will skip over some input files under certain conditions,
-which are logged at varying levels:
-
-| Condition                                     | Level   |
-| :-------------------------------------------- | :------ |
-| Cannot access file                            | Error   |
-| Not a regular file (e.g., FIFO, socket, etc.) | Warning |
-| A symlink without `--follow-symlinks`         | Warning |
-| File with multiple (hard) links               | Error   |
-| File does not exist (e.g., broken symlink)    | Error   |
-
-</div>
+> [!NOTE]
+> Topiary will skip over some input files under certain conditions,
+> which are logged at varying levels:
+>
+> | Condition                                     | Level   |
+> | :-------------------------------------------- | :------ |
+> | Cannot access file                            | Error   |
+> | Not a regular file (e.g., FIFO, socket, etc.) | Warning |
+> | A symlink without `--follow-symlinks`         | Warning |
+> | File with multiple (hard) links               | Error   |
+> | File does not exist (e.g., broken symlink)    | Error   |

@@ -47,6 +47,26 @@ better maintained.
 
 The following are in alphabetic order:
 
+### Admonitions
+
+Use GitHub-flavoured Markdown admonitions, which mdBook renders as
+styled boxes (and which are labelled by type in the manpages):
+
+```markdown
+> [!NOTE]
+> Here is the note text.
+```
+
+Choose the type by what the reader needs from it:
+
+- `NOTE`: information worth knowing, even when skimming;
+- `TIP`: optional advice, to do something better or more easily;
+- `IMPORTANT`: information needed to succeed;
+- `WARNING`: something that needs attention, to avoid problems;
+- `CAUTION`: the risks or negative outcomes of an action.
+
+Don't use mdBook's legacy `<div class="warning">` markup.
+
 ### Capture names
 
 The Tree-sitter query syntax `@foo` is a **"capture name"**, or
@@ -90,30 +110,6 @@ case it's `nix`). All other Nix-related concepts should be treated as
 normal words (i.e., lowercase, unless they start a sentence), unless
 they are idiomatically capitalised elsewhere. For example:
 **"nixpkgs"**, **"flake"**, **"devshell"**, etc.
-
-### Notes and warnings
-
-Notes should be marked up like so:
-
-```markdown
-> **Note**\
-> Here is the note text.
-```
-
-Warnings should use mdBook's `warning` class:
-
-```markdown
-<div class="warning">
-
-Here is the warning text.
-
-<div>
-```
-
-> [!TIP]
-> When including HTML, such as mdBook's `warning` class, ensure the
-> Markdown content is interposed by blank lines. Otherwise, it will be
-> treated as plain text and no Markdown rendering will be applied.
 
 ### Single and multi-line
 

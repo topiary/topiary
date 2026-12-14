@@ -6,9 +6,8 @@ Set the capitalisation of all text in the matched node and its children
 (besides [designated leaf nodes](general.md#leaf), which remain
 unchanged).
 
-<div class="warning">
-Use this with care in languages that are case sensitive.
-</div>
+> [!CAUTION]
+> Use this with care in languages that are case sensitive.
 
 ### Example
 

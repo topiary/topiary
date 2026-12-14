@@ -85,13 +85,12 @@ This will produce a `flamegraph.svg` plot.
 
 ### Code coverage
 
-<div class="warning">
-This section has not been updated since December 2022. It may be
-out-dated or invalid.
-
-(See issues [#80](https://github.com/topiary/topiary/issues/80) and
-[#894](https://github.com/topiary/topiary/issues/894))
-</div>
+> [!WARNING]
+> This section has not been updated since December 2022. It may be
+> out-dated or invalid.
+>
+> (See issues [#80](https://github.com/topiary/topiary/issues/80) and
+> [#894](https://github.com/topiary/topiary/issues/894))
 
 Code coverage metrics can be generated via LLVM profiling data generated
 by the build. These can be created by setting appropriate environment
@@ -122,13 +121,10 @@ grcov \
   .
 ```
 
-<div class="warning">
-
-`grcov` relies on the `llvm-tools-preview` component from `rustup`. For
-Nix users, `rustup` can interfere with the Rust toolchain that is
-provided by Nix, if you have both installed.
-
-</div>
+> [!WARNING]
+> `grcov` relies on the `llvm-tools-preview` component from `rustup`. For
+> Nix users, `rustup` can interfere with the Rust toolchain that is
+> provided by Nix, if you have both installed.
 
 <!-- Links -->
 [discord]: https://discord.gg/FSnkvNyyzC
