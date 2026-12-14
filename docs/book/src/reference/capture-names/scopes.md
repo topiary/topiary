@@ -33,7 +33,7 @@ top-level node `product_expression (0, 1) - (1, 1)` is multi-line.
 
 To solve this issue, we introduce user-defined scopes and softlines.
 
-> **Note**\
+> [!NOTE]
 > Similar to the non-scoped single- and multi-lined context, the scoped
 > equivalents can also be used to drive arbitrary queries, not
 > necessarily related to vertical spacing; see [below](#testing-context-with-predicates).
@@ -121,7 +121,7 @@ Topiary has several predicates that achieve this result.
 These predicates allow the query to trigger only if the associated custom scope
 containing the matched nodes are is single-line (resp. multi-line).
 
-> **Note**\
+> [!NOTE]
 > There are non-scoped equivalents to these predicates; see [vertical
 > spacing](vertical-spacing.md#testing-context-with-predicates) for
 > details.

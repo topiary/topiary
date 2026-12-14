@@ -13,7 +13,7 @@ recognised by Topiary to drive formatting.
 
 ## Example
 
-> **Note**\
+> [!NOTE]
 > This example is derived from the [Topiary announcement blog
 > post][tweag:topiary-announcement]; see the post for additional detail.
 

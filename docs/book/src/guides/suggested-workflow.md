@@ -24,11 +24,10 @@ suggested way to work:
    snippets can be identical, but it would be a better test if the input
    version was intentionally misformatted.
 
-   <div class="warning">
-   If code already exists in these files, please ensure that the new
-   snippet is both syntactically valid, in the context of the other
-   code, and inserted at the same relative position in both files.
-   </div>
+   > [!IMPORTANT]
+   > If code already exists in these files, please ensure that the new
+   > snippet is both syntactically valid, in the context of the other
+   > code, and inserted at the same relative position in both files.
 
 3. Run:
 
@@ -46,7 +45,7 @@ suggested way to work:
    CST output that starts with a line like this: `CST node: {Node
    compilation_unit (0, 0) - (5942, 0)} - Named: true`.
 
-> **Note**\
+> [!NOTE]
 > As an alternative to using the debugging output, the [`visualise`
 > subcommand](../cli/usage/visualise.md) exists to output the
 > Tree-sitter syntax tree in a variety of formats.
@@ -94,7 +93,7 @@ suggested way to work:
    )
    ```
 
-> **Note**\
+> [!NOTE]
 > Using the [`#query_name!`](../reference/capture-names/general.md#query_name)
 > predicate will help identify which query does what.
 

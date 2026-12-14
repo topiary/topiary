@@ -79,13 +79,10 @@ are the ones we know about!
 - **[topiary-sqf]**, by Tuupertunut \
   A formatter for the Arma [SQF] programming language.
 
-<div class="warning">
-
-If you have your own Topiary, which you'd like to have featured here,
-please do not hesitate to get in touch with us on our [Discord
-channel][discord].
-
-</div>
+> [!TIP]
+> If you have your own Topiary, which you'd like to have featured here,
+> please do not hesitate to get in touch with us on our [Discord
+> channel][discord].
 
 <!-- Links -->
 [bash]: https://www.gnu.org/software/bash

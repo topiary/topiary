@@ -20,13 +20,10 @@ grammar -- and leave them unformatted.
 ] @leaf
 ```
 
-<div class="warning">
-
-This can make it tricky to format strings that allow interpolation. In
-such cases, ideally the grammar would expose this structure, such that
-the non-interpolated parts of the string can be `@leaf`.
-
-</div>
+> [!NOTE]
+> This can make it tricky to format strings that allow interpolation. In
+> such cases, ideally the grammar would expose this structure, such that
+> the non-interpolated parts of the string can be `@leaf`.
 
 ## `@do_nothing`
 
@@ -48,16 +45,13 @@ query based on context.
 )
 ```
 
-<div class="warning">
-
-Nodes which are annotated with `@do_nothing` ought to be
-[quantified][tree-sitter:quantifiers] with Tree-sitter's `*` (zero or
-more matches) or `?` (at most one match) operators, to define a pattern
-where the exceptional node _could_ appear. Without, the `@do_nothing`
-capture will always be applied and the query will be cancelled
-regardless.
-
-</div>
+> [!IMPORTANT]
+> Nodes which are annotated with `@do_nothing` ought to be
+> [quantified][tree-sitter:quantifiers] with Tree-sitter's `*` (zero or
+> more matches) or `?` (at most one match) operators, to define a pattern
+> where the exceptional node _could_ appear. Without, the `@do_nothing`
+> capture will always be applied and the query will be cancelled
+> regardless.
 
 ## `#query_name!`
 
@@ -120,21 +114,20 @@ documentation][tree-sitter:predicates] and outlined here:
 - **`#any-of?`:** Checks a match against a list of strings.
 - Prefixing **`not-`** negates any of the above predicates.
 
-> **Note**\
+> [!NOTE]
 > Topiary does not allow arbitrary capture names; just those it defines
 > for formatting. The Tree-sitter predicates expect a capture name and,
 > as such, this can make using them with Topiary a little unwieldy (see
 > [issue #824][topiary:#824]).
 
-<div class="warning">
-Topiary uses the Rust implementation of Tree-sitter which may lag behind
-the reference C implementation. The above predicates have been confirmed
-to work, but others mentioned in the Tree-sitter documentation may not.
-
-For example, as of writing, while the documented `any-` prefix for `eq`
-and `match` is recognised by Topiary's Tree-sitter, it doesn't appear to
-work as advertised.
-</div>
+> [!WARNING]
+> Topiary uses the Rust implementation of Tree-sitter which may lag behind
+> the reference C implementation. The above predicates have been confirmed
+> to work, but others mentioned in the Tree-sitter documentation may not.
+>
+> For example, as of writing, while the documented `any-` prefix for `eq`
+> and `match` is recognised by Topiary's Tree-sitter, it doesn't appear to
+> work as advertised.
 
 ## Query and capture precedence
 
@@ -196,7 +189,7 @@ exceptions:
    node, even if it admits some internal structure. However, leaf nodes
    are still subject to deletion.
 
-> **Note**\
+> [!NOTE]
 > While not in the same league as the above, also note that antispaces
 > will cancel out all inserted spaces (see [horizontal
 > spacing](horizontal-spacing.md)).
@@ -253,60 +246,54 @@ Or even implicitly:
 )
 ```
 
-<div class="warning">
+> [!NOTE]
+> While anchors can be defined between anonymous nodes, if they are
+> given as explicit terminals, anonymous nodes that _interpose_ an
+> anchor's terminals (named or anonymous) will be skipped over.
+>
+> For example, in this Bash code:
+>
+> ```bash
+> if this; then that; fi
+> ```
+>
+> The following query matches the nodes indicated in the comments:
+>
+> ```tsq
+> (if_statement
+>   (_)  ; will match "this"
+>   .
+>   (_)  ; will match "that"
+> )
+> ```
+>
+> In the Bash grammar, `this` and `that` are named nodes, but are
+> interposed by the `;` and `then` anonymous nodes, which are ignored by
+> the anchor.
 
-Note that while anchors can be defined between anonymous nodes, if they
-are given as explicit terminals, anonymous nodes that _interpose_ an
-anchor's terminals (named or anonymous) will be skipped over.
-
-For example, in this Bash code:
-
-```bash
-if this; then that; fi
-```
-
-The following query matches the nodes indicated in the comments:
-
-```tsq
-(if_statement
-  (_)  ; will match "this"
-  .
-  (_)  ; will match "that"
-)
-```
-
-In the Bash grammar, `this` and `that` are named nodes, but are
-interposed by the `;` and `then` anonymous nodes, which are ignored by
-the anchor.
-
-</div>
-
-<div class="warning">
-
-Using anchors wherever possible is highly recommended, otherwise queries
-can become too general and over-match, despite resulting in the same
-outcome. This can significantly impact formatting performance.
-
-For example, imagine the list `[1 2 3 4 5]`. Adding spaces between
-elements would be best expressed as:
-
-```tsq
-(list
-  (element) @append_space
-  .
-  (element)
-)
-```
-
-Here, this query will match 4 times -- `1 2`, `2 3`, `3 4` and `4 5` --
-and Topiary will insert exactly the right number of spaces.
-
-If we remove the anchor, it will match 10 times -- `1 2`, `1 3`, `1 4`,
-`1 5`, `2 3`, `2 4`, `2 5`, `3 4`, `3 5` and `4 5` -- so Topiary does
-more than twice as much work, only for [subsequent processing](../formatting-pipeline.md#atom-processing)
-to remove all those extraneous spaces.
-
-</div>
+> [!TIP]
+> Using anchors wherever possible is highly recommended, otherwise queries
+> can become too general and over-match, despite resulting in the same
+> outcome. This can significantly impact formatting performance.
+>
+> For example, imagine the list `[1 2 3 4 5]`. Adding spaces between
+> elements would be best expressed as:
+>
+> ```tsq
+> (list
+>   (element) @append_space
+>   .
+>   (element)
+> )
+> ```
+>
+> Here, this query will match 4 times -- `1 2`, `2 3`, `3 4` and `4 5` --
+> and Topiary will insert exactly the right number of spaces.
+>
+> If we remove the anchor, it will match 10 times -- `1 2`, `1 3`, `1 4`,
+> `1 5`, `2 3`, `2 4`, `2 5`, `3 4`, `3 5` and `4 5` -- so Topiary does
+> more than twice as much work, only for [subsequent processing](../formatting-pipeline.md#atom-processing)
+> to remove all those extraneous spaces.
 
 <!-- Links -->
 [topiary:#824]: https://github.com/topiary/topiary/issues/824

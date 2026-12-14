@@ -30,7 +30,7 @@ cleaned-up, canonical form. Specifically:
   -- and sorts some remaining, adjacent atoms (e.g., hardlines always
   before spaces, etc.).
 
-> **Note**\
+> [!NOTE]
 > In the code, this step is referred to as "post-processing"; as in
 > "post-query matching-processing", rather than a final step.
 
@@ -53,12 +53,9 @@ The output from pretty printing can leave too much or too few vertical
 whitespace (at the end of the file).
 This final step clears that up.
 
-<div class="warning">
-
-This trimming happens regardless of whether the whitespace was present
-in the input, intentionally or otherwise.
-
-</div>
+> [!NOTE]
+> This trimming happens regardless of whether the whitespace was present
+> in the input, intentionally or otherwise.
 
 ## Idempotence checking
 
@@ -71,7 +68,7 @@ its formatting time is dominated by start-up overhead (e.g., parsing the
 query files). However, the check can be disabled; this is often useful
 while developing or debugging formatting queries.
 
-> **Note**\
+> [!NOTE]
 > See the [usage documentation](../cli/usage/format.md) for `topiary
 > format` for details on how this is exposed. The [web
 > playground](../playground/web.md) also provides this option.

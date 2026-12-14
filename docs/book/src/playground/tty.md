@@ -22,6 +22,5 @@ provides a fast enough feedback loop to be useful. For example, the
 playground can be run in a terminal emulator/multiplexer pane, with your
 editor of choice open in another.
 
-<div class="warning">
-The use of inotify limits this tool to Linux systems, only.
-</div>
+> [!NOTE]
+> The use of inotify limits this tool to Linux systems, only.

@@ -27,14 +27,11 @@ See:
 - [`@append_input_softline` / `@prepend_input_softline`](#append_input_softline--prepend_input_softline)
 - [`@append_empty_input_softline` / `@prepend_empty_input_softline`](#append_empty_input_softline--prepend_empty_input_softline)
 
-<div class="warning">
+> [!NOTE]
+> Topiary inserts `\n` as a line break on all platforms (including
+> Windows).
 
-Topiary inserts `\n` as a line break on all platforms (including
-Windows).
-
-</div>
-
-> **Note**\
+> [!NOTE]
 > The single- and multi-lined context can also be used to drive
 > arbitrary queries, not necessarily related to vertical spacing; see
 > [below](#testing-context-with-predicates).
@@ -270,7 +267,7 @@ several predicates that achieve this result.
 These predicates allow the query to trigger only if the matched nodes
 are in a single-line (or, respectively, multi-line) context.
 
-> **Note**\
+> [!NOTE]
 > There are scoped equivalents to these predicates; see
 > [scopes](scopes.md#testing-context-with-predicates) for details.
 
@@ -320,7 +317,7 @@ removed.
 The matched nodes will have a line break appended (or, respectively,
 prepended) to them.
 
-> **Note**\
+> [!NOTE]
 > If you wish to insert empty lines -- that is, two line breaks --
 > between nodes, this can be emulated with [`@append_delimiter` /
 > `@prepend_delimiter`](insertion-and-deletion.md#append_delimiter--prepend_delimiter).

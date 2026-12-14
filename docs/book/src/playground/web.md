@@ -1,15 +1,12 @@
 # Web playground
 
-<div class="warning">
-
-As of October 2024, the WASM-based web playground is _not_ under active
-development and has diverged from newer releases of Topiary. The web
-playground is kept online, for demonstrative purposes, but newer
-features have **not been implemented**.
-
-See GitHub to [assess the divergence](https://github.com/topiary/topiary/compare/playground...main).
-
-</div>
+> [!WARNING]
+> As of October 2024, the WASM-based web playground is _not_ under active
+> development and has diverged from newer releases of Topiary. The web
+> playground is kept online, for demonstrative purposes, but newer
+> features have **not been implemented**.
+>
+> See GitHub to [assess the divergence](https://github.com/topiary/topiary/compare/playground...main).
 
 The [Topiary web playground](https://topiary.tweag.io/playground) is a
 browser-based tool for experimenting with Topiary. It provides three

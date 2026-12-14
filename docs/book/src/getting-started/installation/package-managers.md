@@ -30,14 +30,11 @@ docker run --rm -i ghcr.io/topiary/topiary format -l json <<< '{"foo":123}'
 You will need to orchestrate Docker bind mounts (`-v`/`--volume`) in
 order to format files on disk.
 
-<div class="warning">
-
-Docker images have been constructed to contain all the supported
-grammars defined in the shipped configuration. However, importantly,
-they do not contain a C/C++ toolchain, so are not independently capable
-of building other grammars.
-
-</div>
+> [!IMPORTANT]
+> Docker images have been constructed to contain all the supported
+> grammars defined in the shipped configuration. However, importantly,
+> they do not contain a C/C++ toolchain, so are not independently capable
+> of building other grammars.
 
 ## OPAM (OCaml Package Manager)
 
