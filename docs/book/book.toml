@@ -19,6 +19,10 @@ additional-css = ["theme/topiary.css"]
 # Subcommands are headed by their names, rather than their chapters'
 # titles, which don't all name the subcommand and would otherwise clash
 # (e.g., config's "Configuration").
+#
+# Where a chapter is split by its headings into conventional sections
+# (usage/index.md and dialogue.md), every one of those headings must be
+# listed: one that's added to the chapter later won't appear otherwise.
 [output.madman]
 optional = true
 manual = "Topiary Manual"
@@ -28,7 +32,7 @@ name = "topiary"
 section = 1
 description = "universal code formatter"
 content = [
-  "cli/usage/index.md",
+  { heading = "DESCRIPTION", source = "cli/usage/index.md", subsections = false },
   { heading = "FORMAT", source = "cli/usage/format.md" },
   { heading = "VISUALISE", source = "cli/usage/visualise.md" },
   { heading = "CONFIG", source = "cli/usage/config.md" },
@@ -38,5 +42,8 @@ content = [
   { heading = "CHECK-GRAMMAR", source = "cli/usage/check-grammar.md" },
   { heading = "LSP", source = "cli/usage/lsp.md" },
   "cli/configuration.md",
-  "cli/dialogue.md",
+  "cli/dialogue.md#logging",
+  { heading = "EXIT STATUS", source = "cli/dialogue.md#exit-codes" },
+  { heading = "ENVIRONMENT", source = "cli/dialogue.md#environment-variables" },
+  { heading = "EXAMPLES", source = "cli/usage/index.md#example" },
 ]
