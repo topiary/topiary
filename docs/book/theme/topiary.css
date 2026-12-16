@@ -1,0 +1,182 @@
+/*
+ * Topiary theme for mdBook
+ *
+ * The palette and font stacks are copied from the Topiary website
+ * (topiary/www: htdocs/styles/topiary.css), which is the source of
+ * truth. They can't be shared by linking that stylesheet: the website
+ * switches palettes with a prefers-color-scheme media query, whereas
+ * mdBook switches with a class on <html>, so that a reader can choose a
+ * theme which differs from their OS setting.
+ *
+ * mdBook's theme names are fixed by its templates and JavaScript, so
+ * rather than adding a theme, we repurpose two: "light" and "coal" (see
+ * default-theme and preferred-dark-theme in book.toml). The others are
+ * hidden from the theme picker, but mdBook remembers a reader's choice
+ * in localStorage, so they are aliased to the Topiary palette (rust to
+ * light; navy and ayu to coal) to avoid stranding anyone who chose one
+ * before. Each alias matches the light or dark syntax highlighting that
+ * mdBook's JavaScript already pairs with it.
+ *
+ * Structure:
+ * 1. Fonts, which are shared by all themes.
+ * 2. Website tokens (--topiary-*) per theme. Only this part needs to
+ *    change when the website's palette does.
+ * 3. A single mapping from those tokens onto mdBook's variables.
+ *
+ * Selectors deliberately repeat mdBook's own (variables.css), so they
+ * have the same specificity and win by virtue of this file being loaded
+ * later.
+ */
+
+/* 1. Fonts */
+
+/* theme/fonts/fonts.css stops mdBook shipping its webfonts; these are
+   the website's system font stacks */
+:root {
+  --topiary-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --topiary-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono-font: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+html {
+  font-family: var(--topiary-sans);
+}
+
+.content :is(h1, h2, h3, h4, h5, h6),
+.menu-title {
+  font-family: var(--topiary-serif);
+}
+
+/* 2. Website tokens */
+
+.light, .rust, html:not(.js) {
+  --topiary-bg: #ffffff;
+  --topiary-surface: #f3f6ef;
+  --topiary-text: #1b2a12;
+  --topiary-muted: #52604a;
+  --topiary-border: #dce4d3;
+  --topiary-hedge: #36631a;
+  --topiary-hedge-strong: #2c5214;
+  --topiary-blossom: #c2416c;
+
+  /* The copy button is a black SVG recoloured by filters, which can't
+     take a colour variable. These were solved numerically to turn black
+     into --topiary-muted and --topiary-hedge, respectively. */
+  --copy-button-filter: invert(77%) sepia(98%) saturate(5169%) hue-rotate(41deg) brightness(22%) contrast(44%);
+  --copy-button-filter-hover: invert(77%) sepia(98%) saturate(5154%) hue-rotate(41deg) brightness(37%) contrast(84%);
+}
+
+.coal, .navy, .ayu {
+  --topiary-bg: #0d1409;
+  --topiary-surface: #151f10;
+  --topiary-text: #e5ecde;
+  --topiary-muted: #a2b097;
+  --topiary-border: #2a3822;
+  --topiary-hedge: #77b443;
+  --topiary-hedge-strong: #8ec659;
+  --topiary-blossom: #ee86a8;
+
+  --copy-button-filter: invert(79%) sepia(2%) saturate(3498%) hue-rotate(50deg) brightness(93%) contrast(72%);
+  --copy-button-filter-hover: invert(98%) sepia(13%) saturate(3811%) hue-rotate(31deg) brightness(84%) contrast(61%);
+}
+
+/* Without JavaScript, mdBook can't set a theme class, so it falls back
+   to the media query; this must mirror .coal */
+@media (prefers-color-scheme: dark) {
+  html:not(.js) {
+    --topiary-bg: #0d1409;
+    --topiary-surface: #151f10;
+    --topiary-text: #e5ecde;
+    --topiary-muted: #a2b097;
+    --topiary-border: #2a3822;
+    --topiary-hedge: #77b443;
+    --topiary-hedge-strong: #8ec659;
+    --topiary-blossom: #ee86a8;
+
+    --copy-button-filter: invert(79%) sepia(2%) saturate(3498%) hue-rotate(50deg) brightness(93%) contrast(72%);
+    --copy-button-filter-hover: invert(98%) sepia(13%) saturate(3811%) hue-rotate(31deg) brightness(84%) contrast(61%);
+  }
+}
+
+/* 3. Mapping onto mdBook's variables */
+
+/* Where the website has no equivalent, values are mixed from its tokens
+   so they stay in keeping with either palette. The --blockquote-{tip,
+   warning,caution}-color admonition colours are left as mdBook's,
+   because they carry meaning that the brand colours would muddle. */
+.light, .rust, .coal, .navy, .ayu, html:not(.js) {
+  --bg: var(--topiary-bg);
+  --fg: var(--topiary-text);
+
+  --sidebar-bg: var(--topiary-surface);
+  --sidebar-fg: var(--topiary-text);
+  --sidebar-non-existant: color-mix(in srgb, var(--topiary-muted) 60%, var(--topiary-surface));
+  --sidebar-active: var(--topiary-hedge);
+  --sidebar-spacer: var(--topiary-border);
+  --sidebar-header-border-color: var(--topiary-hedge);
+
+  --scrollbar: var(--topiary-muted);
+
+  --icons: var(--topiary-muted);
+  --icons-hover: var(--topiary-hedge);
+
+  --links: var(--topiary-hedge);
+
+  --inline-code-color: var(--topiary-hedge-strong);
+
+  --theme-popup-bg: var(--topiary-bg);
+  --theme-popup-border: var(--topiary-border);
+  --theme-hover: var(--topiary-surface);
+
+  --quote-bg: var(--topiary-surface);
+  --quote-border: var(--topiary-border);
+
+  /* The legacy <div class="warning"> boxes used throughout the Book */
+  --warning-border: var(--topiary-blossom);
+
+  --table-border-color: var(--topiary-border);
+  --table-header-bg: var(--topiary-border);
+  --table-alternate-bg: var(--topiary-surface);
+
+  --searchbar-border-color: var(--topiary-border);
+  --searchbar-bg: var(--topiary-bg);
+  --searchbar-fg: var(--topiary-text);
+  --searchbar-shadow-color: var(--topiary-border);
+  --searchresults-header-fg: var(--topiary-muted);
+  --searchresults-border-color: var(--topiary-border);
+  --searchresults-li-bg: var(--topiary-surface);
+  --search-mark-bg: color-mix(in srgb, var(--topiary-blossom) 30%, transparent);
+
+  --footnote-highlight: var(--topiary-blossom);
+
+  --overlay-bg: color-mix(in srgb, var(--topiary-border) 40%, transparent);
+
+  --blockquote-note-color: var(--topiary-hedge);
+  --blockquote-important-color: var(--topiary-blossom);
+}
+
+/* Only Auto, Light and Coal are offered (see the aliases above). The
+   whole <li> is hidden, rather than the button, to leave no empty item */
+#mdbook-theme-list li:has(> :is(#mdbook-theme-rust, #mdbook-theme-navy, #mdbook-theme-ayu)) {
+  display: none;
+}
+
+/* As on the website. Heading anchors are unaffected, because mdBook's
+   .content .header:link rule is more specific. */
+.content a:hover {
+  color: var(--topiary-blossom);
+}
+
+/* Code blocks, as on the website's landing page. The box is drawn on
+   the <code> rather than the <pre>, so that mdBook's buttons, which are
+   positioned against the <pre>, stay inside it. The .content prefix is
+   needed to outrank the highlighting stylesheets' .hljs background.
+   mdBook sets 1rem = 10px, so the website's 16px-based rem values are
+   converted. */
+.content pre > code {
+  padding: 2rem;
+  background: var(--topiary-surface);
+  border: 1px solid var(--topiary-border);
+  border-radius: 1.2rem;
+  line-height: 1.55;
+}
