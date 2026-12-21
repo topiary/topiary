@@ -189,7 +189,10 @@ pub fn collect_injections<'a>(
     while let Some(query_match) = matches.next() {
         let content_captures = query_match
             .captures()
-            .filter(|c| c.name(&capture_names) == "injection.content")
+            .iter()
+            .cloned()
+            .map(Into::into)
+            .filter(|c: &QueryCapture| c.name(&capture_names) == "injection.content")
             .collect::<Vec<_>>();
 
         if content_captures.is_empty() {
@@ -215,7 +218,10 @@ pub fn collect_injections<'a>(
             .or_else(|| {
                 query_match
                     .captures()
-                    .find(|c| c.name(&capture_names) == "injection.language")
+                    .iter()
+                    .cloned()
+                    .map(Into::into)
+                    .find(|c: &QueryCapture| c.name(&capture_names) == "injection.language")
                     .and_then(|c| c.node().utf8_text(source).ok())
                     .map(|s| s.to_string())
             });
@@ -493,7 +499,12 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
     let mut query_matches = query.query.matches(&root, source, &mut cursor);
     #[allow(clippy::while_let_on_iterator)] // This is not a normal iterator
     while let Some(query_match) = query_matches.next() {
-        let local_captures: Vec<QueryCapture> = query_match.captures().collect();
+        let local_captures: Vec<QueryCapture> = query_match
+            .captures()
+            .iter()
+            .cloned()
+            .map(Into::into)
+            .collect();
 
         matches.push(LocalQueryMatch {
             pattern_index: query_match.pattern_index(),
