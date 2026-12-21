@@ -147,11 +147,6 @@ mod native {
         }
 
         #[inline]
-        pub fn language_name(&self) -> Option<&'static str> {
-            self.inner.language().name()
-        }
-
-        #[inline]
         pub fn named_child(&self, i: u32) -> Option<Self> {
             self.inner.named_child(i).map(Into::into)
         }

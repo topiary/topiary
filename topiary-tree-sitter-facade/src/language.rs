@@ -10,6 +10,10 @@ mod native {
         pub fn field_count(&self) -> usize {
             self.inner.field_count()
         }
+
+        pub fn name(&self) -> Option<&str> {
+            self.inner.name()
+        }
     }
 
     impl<'a> From<tree_sitter::LanguageRef<'a>> for LanguageRef<'a> {
@@ -74,7 +78,7 @@ mod native {
         }
 
         #[inline]
-        pub fn name(&self) -> Option<&'static str> {
+        pub fn name(&self) -> Option<&str> {
             self.inner.name()
         }
     }
