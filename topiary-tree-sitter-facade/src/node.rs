@@ -34,7 +34,7 @@ mod native {
 
         #[inline]
         pub fn child_count(&self) -> u32 {
-            u32::try_from(self.inner.child_count()).unwrap()
+            self.inner.child_count()
         }
 
         #[inline]
