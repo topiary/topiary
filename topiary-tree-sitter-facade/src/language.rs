@@ -7,10 +7,12 @@ mod native {
     }
 
     impl LanguageRef<'_> {
+        #[inline]
         pub fn field_count(&self) -> usize {
             self.inner.field_count()
         }
 
+        #[inline]
         pub fn name(&self) -> Option<&str> {
             self.inner.name()
         }
