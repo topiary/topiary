@@ -127,34 +127,22 @@ impl AtomCollection {
     }
 
     /// Splice formatted inner-language text into the [`Atom::Leaf`] with
-    /// tree-sitter `id` `node_id`. When `preserve_indent` is set, the host
-    /// leaf's indentation is re-anchored (see `@injection.preserve_indent`).
-    /// Returns whether a matching leaf was found.
+    /// tree-sitter `id` `node_id`. When `preserve_indent` is set, it carries the
+    /// host column the content is re-anchored to (see
+    /// `@injection.preserve_indent`). Returns whether a matching leaf was found.
     pub fn rewrite_injected_leaf_content(
         &mut self,
         node_id: usize,
         mut new_content: String,
-        preserve_indent: bool,
+        preserve_indent: Option<usize>,
     ) -> FormatterResult<bool> {
         self.mutate_leaf_flags(node_id, |flags| {
-            let mut content = mem::take(&mut new_content);
             // `@injection.preserve_indent` re-anchors the inner formatter's
-            // column-zero output to the host indentation. The renderer's
-            // `MaintainOffset` normally derives that from the current output
-            // column, but the host atom stream routinely resets that column to
-            // zero (ex: `@append_hardline` after a fenced delimiter), which
-            // would drop the indentation entirely. Instead, capture the original
-            // host indentation of the leaf and apply it directly, then mark the
-            // content as already-indented. When absent, the host leaf's own
-            // directives are left untouched.
-            if preserve_indent {
-                let indent = leading_whitespace(flags.content).to_owned();
-                if !indent.is_empty() {
-                    content = indent_each_line(&content, &indent);
-                }
-                *flags.multi_line_indent = MultiLineIndent::None;
+            // column-zero output to the host indentation.
+            if let Some(column) = preserve_indent {
+                *flags.multi_line_indent = MultiLineIndent::Anchored(column);
             }
-            *flags.content = content;
+            *flags.content = mem::take(&mut new_content);
             // Injected formatters emit column-zero text; render from column 1.
             flags.original_position.column = 1;
             Ok(())
@@ -1219,30 +1207,6 @@ impl AtomCollection {
         }
         node
     }
-}
-
-// get leading whitespace for a string
-fn leading_whitespace(content: &str) -> &str {
-    let end = content
-        .find(|c| c != ' ' && c != '\t')
-        .unwrap_or(content.len());
-    &content[..end]
-}
-
-// Prefix every non-empty line of `content` with `indent`, leaving empty lines
-// untouched.
-fn indent_each_line(content: &str, indent: &str) -> String {
-    let mut result = String::with_capacity(content.len() + indent.len());
-    for (index, line) in content.split('\n').enumerate() {
-        if index > 0 {
-            result.push('\n');
-        }
-        if !line.is_empty() {
-            result.push_str(indent);
-        }
-        result.push_str(line);
-    }
-    result
 }
 
 #[derive(Clone, Debug, Default)]

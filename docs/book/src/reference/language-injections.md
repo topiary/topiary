@@ -60,9 +60,8 @@ opt-in and has two effects:
 - It re-indents every line of the injected content to match the indentation of
   the host line it is placed on. This is what keeps fenced code blocks nested
   in, say, Markdown list items indented correctly.
-- It preserves the injected content's trailing whitespace (at most one newline,
-  plus the following line's indentation), keeping the closing delimiter on its
-  own line.
+- It preserves the injected content's trailing newline, keeping the closing
+  delimiter on its own line.
 
 Without it, the inner formatter's column-zero output is placed flush at the host
 column and its trailing whitespace is trimmed, so the closing delimiter is left
@@ -77,9 +76,12 @@ glued to the last line of code.
 )
 ```
 
-Because tree-sitter content nodes can begin or end partway through the leading
-indentation, Topiary aligns the injected region to its line's indentation before
-formatting it.
+Tree-sitter content nodes can begin or end partway through the surrounding
+indentation (Markdown's `block_continuation`, for instance, absorbs the width of
+a list marker). Topiary therefore derives the anchor column from the node's own
+start column plus whatever indentation its text begins with, and leaves the
+trailing indentation of the closing delimiter to the host language. Tabs in the
+host indentation are normalised to spaces.
 
 Any other capture name in an injection query is ignored, with a warning.
 

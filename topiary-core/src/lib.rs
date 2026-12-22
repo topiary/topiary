@@ -68,6 +68,7 @@ pub mod multi_line_indent {
         #[default]
         None,
         MaintainOffset,
+        Anchored(usize),
         EnforceIndentation(EnforceIndentation),
     }
 }
@@ -523,11 +524,7 @@ fn splice_formatted_injections(
             continue;
         };
 
-        let range = if span.preserve_indent {
-            anchor_to_line_indentation(input_content, cursor, &span)
-        } else {
-            span.byte_range.clone()
-        };
+        let range = trim_trailing_indentation(&span);
 
         atoms.push(Atom::Literal(input_content[cursor..range.start].to_owned()));
 
@@ -545,13 +542,10 @@ fn splice_formatted_injections(
         )?;
 
         // `@injection.preserve_indent` re-anchors the injected content to the
-        // host line's indentation (`@multi_line_indent_all`) and keeps its
-        // trailing whitespace (`@keep_whitespace`). Without it the content is
-        // left flush against the closing delimiter.
-        let (multi_line_indent, keep_whitespace) = if span.preserve_indent {
-            (MultiLineIndent::MaintainOffset, true)
-        } else {
-            (MultiLineIndent::None, false)
+        // host line's indentation and keeps trailing whitespace.
+        let (multi_line_indent, keep_whitespace) = match span.preserve_indent {
+            Some(column) => (MultiLineIndent::Anchored(column), true),
+            None => (MultiLineIndent::None, false),
         };
 
         atoms.push(Atom::Leaf {
@@ -574,37 +568,27 @@ fn splice_formatted_injections(
     pretty::render(&atoms, "")
 }
 
-/// Widen `span`'s byte range to its line's indentation, so `@injection.preserve_indent` sees the full column.
-fn anchor_to_line_indentation(
-    input_content: &str,
-    cursor: usize,
-    span: &InjectionSpan,
-) -> std::ops::Range<usize> {
-    let std::ops::Range { mut start, mut end } = span.byte_range.clone();
+/// Narrow `span`'s byte range so it stops at its last line break.
+///
+/// A content node can run into the indentation of the closing delimiter that
+/// follows it (ex: markdown's `block_continuation`). Those bytes are handed
+/// back to the host text, which emits them verbatim, rather than being passed
+/// to the injected formatter, which would strip them.
+///
+/// Spans that do not opt into `@injection.preserve_indent` are left alone.
+fn trim_trailing_indentation(span: &InjectionSpan) -> std::ops::Range<usize> {
+    let mut range = span.byte_range.clone();
 
-    // nodes can begin partway through the leading indentation
-    let line_start = input_content[cursor..start]
-        .rfind('\n')
-        .map_or(cursor, |i| cursor + i + 1); // step past the newline byte
-
-    // byte length of the leading spaces/tabs
-    let indentation_len = |s: &str| s.len() - s.trim_start_matches([' ', '\t']).len();
-    let is_blank = |s: &str| s.trim_start_matches([' ', '\t']).is_empty();
-
-    // is everything from the beginning of this line up to the span start only spaces/tabs?
-    if is_blank(&input_content[line_start..start]) {
-        start += indentation_len(&input_content[start..end]);
-    }
-    // if span.content ends with a line that is blank
-    if span
-        .content
-        .rsplit_once('\n')
-        .is_some_and(|(_before, last_line)| is_blank(last_line))
+    if span.preserve_indent.is_some()
+        && let Some(last_break) = span.content.rfind('\n')
+        && span.content[last_break + 1..]
+            .trim_start_matches([' ', '\t'])
+            .is_empty()
     {
-        end += indentation_len(&input_content[end..]);
+        range.end = range.start + last_break + 1;
     }
 
-    start..end
+    range
 }
 
 /// Resolves a language string from an injection (e.g. "rust" in ```rust) into a `Language`
@@ -941,6 +925,38 @@ mod tests {
     }
 
     #[test]
+    fn preserve_indent_agrees_across_pipelines() {
+        use crate::SkipStage;
+
+        // Both pipelines re-anchor the injected content with
+        // `MultiLineIndent::AnchorTo`, so an indented code block must come out
+        // the same whether the host is formatted or spliced into.
+        let input = "# t\n\n  ```json\n  {\"a\":1,\n  \"b\":[1,2,3],\n\n  \"c\":2}\n  ```\n";
+        let expected = "# t\n\n  ```json\n  {\n    \"a\": 1,\n    \"b\": [ 1, 2, 3 ],\n    \"c\": 2\n  }\n  ```\n";
+        let language = markdown_language();
+
+        let run = |skip_stage| {
+            let mut output = Vec::new();
+            formatter_str(
+                input,
+                &mut output,
+                &language,
+                Operation::Format {
+                    skip_idempotence: true,
+                    tolerate_parsing_errors: false,
+                    skip_stage,
+                },
+                json_injection_resolver(),
+            )
+            .unwrap();
+            String::from_utf8(output).unwrap()
+        };
+
+        pretty_assert_eq(expected, &run(None));
+        pretty_assert_eq(expected, &run(Some(SkipStage::HostLanguage)));
+    }
+
+    #[test]
     fn collect_injections_captures_preserve_indent() {
         let language = markdown_language();
         let input = "```json\n[true, false]\n```\n";
@@ -948,7 +964,7 @@ mod tests {
         let spans = language.collect_injections(&tree, input);
 
         assert_eq!(spans.len(), 1);
-        assert!(spans[0].preserve_indent);
+        assert_eq!(spans[0].preserve_indent, Some(0));
     }
 
     #[test]
@@ -971,7 +987,7 @@ mod tests {
         let spans = language.collect_injections(&tree, input);
 
         assert_eq!(spans.len(), 1);
-        assert!(!spans[0].preserve_indent);
+        assert_eq!(spans[0].preserve_indent, None);
     }
 
     #[test]

@@ -82,14 +82,15 @@ pub fn render(atoms: &[Atom], indent: &str) -> FormatterResult<String> {
                         // original_position is 1-based
                         let original_column = original_position.column as i32 - 1;
 
-                        let indenting = cursor - original_column;
+                        reindent(content, cursor - original_column)
+                    }
+                    MultiLineIndent::Anchored(column) => {
+                        // The content was rendered from column zero by another
+                        // formatter: pad its first line out to the host column,
+                        // then shift the remaining lines by the same amount.
+                        let pad = column.saturating_sub(current_column(&buffer));
 
-                        // The following assumes spaces are used for indenting
-                        match indenting {
-                            ..0 => try_removing_spaces_after_newlines(content, -indenting),
-                            0 => content.into(),
-                            1.. => add_spaces_after_newlines(content, indenting),
-                        }
+                        format!("{}{}", " ".repeat(pad), reindent(content, *column as i32))
                     }
                     MultiLineIndent::EnforceIndentation(enforce_indentation) => {
                         render_multi_line_string(
@@ -133,6 +134,18 @@ fn current_column(s: &str) -> usize {
     s.chars().rev().take_while(|c| *c != '\n').count()
 }
 
+/// Shift every line of `s` but the first by `columns`, indenting when positive
+/// and dedenting when negative. Blank lines are left alone.
+///
+/// This assumes spaces are used for indenting.
+fn reindent(s: &str, columns: i32) -> String {
+    match columns {
+        ..0 => try_removing_spaces_after_newlines(s, -columns),
+        0 => s.to_owned(),
+        1.. => add_spaces_after_newlines(s, columns),
+    }
+}
+
 fn add_spaces_after_newlines(s: &str, n: i32) -> String {
     let mut result = String::new();
 
@@ -141,7 +154,7 @@ fn add_spaces_after_newlines(s: &str, n: i32) -> String {
     while let Some(c) = chars.next() {
         result.push(c);
 
-        if c == '\n' && !matches!(chars.peek(), Some('\n')) {
+        if c == '\n' && !matches!(chars.peek(), Some('\n') | None) {
             for _ in 0..n {
                 result.push(' ');
             }
@@ -355,6 +368,53 @@ mod tests {
 
     fn start_position() -> Position {
         Position { row: 1, column: 1 }
+    }
+
+    fn anchored_leaf(content: &str, column: usize) -> Atom {
+        Atom::Leaf {
+            content: content.to_owned(),
+            id: 0,
+            original_position: start_position(),
+            single_line_no_indent: false,
+            multi_line_indent: MultiLineIndent::Anchored(column),
+            keep_whitespace: true,
+            capitalisation: Capitalisation::Pass,
+        }
+    }
+
+    #[test]
+    fn test_anchor_to_pads_first_line_and_shifts_the_rest() {
+        // Column-zero content rendered at the start of a line: every line,
+        // including the first, is padded out to the anchor column.
+        assert_eq!(
+            render(&[anchored_leaf("{\n  \"a\": 1\n}\n", 2)], "").unwrap(),
+            "  {\n    \"a\": 1\n  }\n",
+        );
+    }
+
+    #[test]
+    fn test_anchor_to_accounts_for_the_current_column() {
+        // The preceding literal already emits part of the host indentation, so
+        // only the remainder is padded.
+        assert_eq!(
+            render(
+                &[
+                    Atom::Literal("   ".to_owned()),
+                    anchored_leaf("[ 1, 2 ]\n", 4),
+                ],
+                "",
+            )
+            .unwrap(),
+            "    [ 1, 2 ]\n",
+        );
+    }
+
+    #[test]
+    fn test_anchor_to_leaves_blank_lines_alone() {
+        assert_eq!(
+            render(&[anchored_leaf("a\n\nb", 2)], "").unwrap(),
+            "  a\n\n  b",
+        );
     }
 
     #[test]

@@ -162,9 +162,12 @@ pub struct InjectionSpan<'a> {
     /// touching root language content.
     /// See [`crate::splice_formatted_injections`] for more details.
     pub byte_range: std::ops::Range<usize>,
-    /// Re-anchor the injected content to the host line's indentation and keep
-    /// its trailing whitespace.
-    pub preserve_indent: bool,
+    /// Set when the pattern captures `@injection.preserve_indent`: the 0-based
+    /// host column at which the content's first line begins. The injected
+    /// content is re-anchored to this column
+    /// ([`MultiLineIndent::AnchorTo`](crate::multi_line_indent::MultiLineIndent::AnchorTo))
+    /// and its trailing newline is kept.
+    pub preserve_indent: Option<usize>,
     /// Start position of the captured content node.
     pub position: Position,
 }
@@ -262,20 +265,34 @@ pub fn collect_injections<'a>(
                 continue;
             }
 
+            let content = input_content
+                .get(byte_range.clone())
+                .expect("`tree-sitter::Node::{start_byte, end_byte}` should always return a valid string slice indexes range.");
+            let position: Position = node.start_position().into();
+
             spans.push(InjectionSpan {
-                content: input_content
-                    .get(byte_range.clone())
-                    .expect("`tree-sitter::Node::{start_byte, end_byte}` should always return a valid string slice indexes range."),
+                content,
                 language: language_name.clone(),
                 node_id: node.id(),
                 byte_range,
-                preserve_indent: preserve_indent_nodes.contains(&node.id()),
-                position: node.start_position().into(),
+                // A content node can begin partway through its line's
+                // indentation (ex: markdown's `block_continuation` eats the
+                // list marker's width), so the anchor is the node's own column
+                // plus whatever indentation its text starts with.
+                preserve_indent: preserve_indent_nodes
+                    .contains(&node.id())
+                    .then(|| position.column as usize - 1 + indent_width(content)),
+                position,
             });
         }
     }
 
     spans
+}
+
+/// Byte length of the leading spaces and tabs of `content`.
+fn indent_width(content: &str) -> usize {
+    content.len() - content.trim_start_matches([' ', '\t']).len()
 }
 
 impl From<Point> for Position {
