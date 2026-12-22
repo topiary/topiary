@@ -12,7 +12,7 @@ Use this with care in languages that are case sensitive.
 
 ### Example
 
-```scheme
+```tsq
 ; Example for SQL, since that's where this makes sense
 ; (Grammar: https://github.com/DerekStride/tree-sitter-sql)
 

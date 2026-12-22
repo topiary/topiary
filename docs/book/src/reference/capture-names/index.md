@@ -17,7 +17,7 @@ recognised by Topiary to drive formatting.
 > This example is derived from the [Topiary announcement blog
 > post][tweag:topiary-announcement]; see the post for additional detail.
 
-```scheme
+```tsq
 (
   [
     (infix_operator)

@@ -6,7 +6,7 @@ time, the grammars can be prefetched and compiled.
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 Prefetch languages in the configuration
 
 Usage: topiary prefetch [OPTIONS] [LANGUAGE]

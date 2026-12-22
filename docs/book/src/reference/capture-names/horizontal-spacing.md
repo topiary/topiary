@@ -17,7 +17,7 @@ deletion](insertion-and-deletion.md#append_delimiter--prepend_delimiter)).
 The Nickel formatting queries surround keywords and operators with
 spaces:
 
-```scheme
+```tsq
 (
   [
     "if"
@@ -54,7 +54,7 @@ node, including those added by other formatting rules.
 The Nickel formatting queries use antispaces to keep parentheses next
 to their contents:
 
-```scheme
+```tsq
 (atom
   .
   "(" @append_antispace

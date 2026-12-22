@@ -6,7 +6,7 @@ own, dedicated help text.
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 CLI app for Topiary, the universal code formatter.
 
 Usage: topiary [OPTIONS] <COMMAND>
@@ -40,6 +40,7 @@ See the respective chapter for usage documentation on each subcommand:
 - [`prefetch`](prefetch.md)
 - [`coverage`](coverage.md)
 - [`check-grammar`](check-grammar.md)
+- [`lsp`](lsp.md) (only in builds with the `lsp` feature)
 
 ## Example
 

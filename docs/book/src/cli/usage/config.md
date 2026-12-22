@@ -2,7 +2,7 @@
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 Print the current configuration
 
 Usage: topiary config [OPTIONS] [COMMAND]

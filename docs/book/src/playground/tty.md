@@ -6,7 +6,7 @@ inside the devshell defined in the Nix flake, it will format the given
 source input with the requested query file, updating the output on any
 inotify event against those files.
 
-```
+```man
 Usage: playground LANGUAGE [QUERY_FILE] [INPUT_SOURCE]
 
 LANGUAGE can be one of the supported languages (e.g., "ocaml", "rust",

@@ -14,11 +14,13 @@ members = [
   "topiary-cli",
   "topiary-queries",
   "topiary-config",
+  "topiary-resolver",
+  "topiary-lsp",
   "topiary-web-tree-sitter-sys",
   "topiary-tree-sitter-facade",
   "examples/*",
 ]
-default-members = ["topiary-core", "topiary-cli"]
+default-members = ["topiary-core", "topiary-cli", "topiary-resolver", "topiary-lsp"]
 resolver = "2"
 
 [profile.release]
@@ -36,10 +38,10 @@ lto = "thin"
 [workspace.dependencies]
 anyhow = "1.0"
 assert_cmd = "2.2"
+tower-lsp-server = "0.23.0"
 async-scoped = { version = "0.9.0", features = ["use-tokio"] }
 clap = { version = "4.6", features = ["env", "derive"] }
 clap_complete = "4.6"
-clap_derive = "4.6"
 criterion = "0.8"
 directories = "6.0"
 env_logger = "0.11"
@@ -67,7 +69,6 @@ tokio = "1.53"
 tokio-test = "0.4"
 toml = "1.1"
 tree-sitter-language = "0.1"
-unescape = "0.1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 wasm-bindgen-test = "0.3"
@@ -79,6 +80,8 @@ tree-sitter-loader = "=0.26.12"  # NOTE Align with tree-sitter
 
 # NOTE Update these appropriately
 topiary-config = { version = "0.8.0", path = "./topiary-config" }
+topiary-lsp = { version = "0.8.0", path = "./topiary-lsp" }
+topiary-resolver = { version = "0.8.0", path = "./topiary-resolver", default-features = false }
 topiary-core = { version = "0.8.0", path = "./topiary-core" }
 topiary-queries = { version = "0.8.0", path = "./topiary-queries" }
 topiary-tree-sitter-facade = { version = "0.8.0", path = "./topiary-tree-sitter-facade" }

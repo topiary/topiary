@@ -4,7 +4,7 @@ Check if an input parses to the respective Tree-sitter grammar
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 Check if an input parses to the respective Tree-sitter grammar
 
 Usage: topiary check-grammar [OPTIONS] <--language <LANGUAGE>|FILES>

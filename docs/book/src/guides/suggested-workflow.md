@@ -70,13 +70,13 @@ suggested way to work:
 6. This may indicate that you would like spaces after all
    `type_constructor_path` nodes:
 
-   ```scheme
+   ```tsq
    (type_constructor_path) @append_space
    ```
 
    Or, more likely, you just want spaces between pairs of them:
 
-   ```scheme
+   ```tsq
    (
      (type_constructor_path) @append_space
      .
@@ -86,7 +86,7 @@ suggested way to work:
 
    Or maybe you want spaces between all children of `constructed_type`:
 
-   ```scheme
+   ```tsq
    (constructed_type
      (_) @append_space
      .

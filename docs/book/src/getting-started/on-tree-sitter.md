@@ -31,7 +31,7 @@ that are defined in the grammar.
 For example, say you wanted to find `for` loops with an `if` statement
 as the first child. The query for this might look something like:
 
-```scheme
+```tsq
 (for_loop
   .
   (if_statement)
@@ -54,7 +54,7 @@ In our above example, say we actually only care about `if` statements
 that appear as the first child of `for` loops; we don't care about the
 rest of the subtree. Then we could add a capture name as follows:
 
-```scheme
+```tsq
 (for_loop
   .
   (if_statement) @my_important_node
@@ -71,7 +71,7 @@ Say, for example, we always want an `if` statement that appears as the
 first child of a `for` loop to be on a new line. For this, we could use
 the [`@prepend_hardline` capture name](../reference/capture-names/vertical-spacing.md#append_hardline--prepend_hardline):
 
-```scheme
+```tsq
 (for_loop
   .
   (if_statement) @prepend_hardline
@@ -124,7 +124,7 @@ also be command arguments). A better insight is to observe that pairs of
 nodes under the `(command)` node -- whatever they may be -- should have
 a space between them:
 
-```scm
+```tsq
 ; Naive query (incorrect; neglects arguments)
 ; Results in: command arg1arg2
 (command_name) @append_space

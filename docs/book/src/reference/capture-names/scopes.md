@@ -45,7 +45,7 @@ with the `#scope_id!` predicate, they define scopes that can span
 multiple CST nodes, or only part of one. For instance, this scope
 matches anything between parenthesis in a `parenthesized_expression`:
 
-```scheme
+```tsq
 (parenthesized_expression
   "(" @append_begin_scope
   ")" @prepend_end_scope
@@ -71,7 +71,7 @@ other context, they behave as their non-scoped counterparts.
 
 This Tree-sitter query:
 
-```scheme
+```tsq
 (parenthesized_expression
   "(" @append_begin_scope @append_empty_softline @append_indent_start
   ")" @append_end_scope @prepend_empty_softline @prepend_indent_end
@@ -128,7 +128,7 @@ containing the matched nodes are is single-line (resp. multi-line).
 
 ##### Example
 
-```scheme
+```tsq
 ; Allow (and enforce) the optional "|" before the first match case
 ; in function expressions in OCaml if and only if the scope is multi-line
 (function_expression
@@ -212,7 +212,7 @@ Measuring scopes behave as follows:
 The example below solves the problem of indenting function application
 in OCaml stated above, using measuring scopes.
 
-```scheme
+```tsq
 (application_expression
   .
   (_) @append_indent_start @prepend_begin_scope @prepend_begin_measuring_scope
@@ -270,7 +270,7 @@ predicate and to nothing for single-line nodes.
 
 ### Example
 
-```scheme
+```tsq
 ; Define a scope immediately following a command up to (but not
 ; including) the next node. If that scope is multi-line, then insert a
 ; line break after the command; otherwise, insert nothing.
@@ -292,7 +292,7 @@ predicate and to a space for single-line nodes.
 
 ### Example
 
-```scheme
+```tsq
 ; Define a scope after the equals sign in a let binding that's followed
 ; by a function expression. If that scope is multi-line, then insert a
 ; line break after the function arrow; otherwise, insert a space.

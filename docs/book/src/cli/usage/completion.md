@@ -6,7 +6,7 @@ shell session or profile, as required.
 
 <!-- DO NOT REMOVE THE "usage:{start,end}" COMMENTS -->
 <!-- usage:start -->
-```
+```man
 Generate shell completion script
 
 Usage: topiary completion [OPTIONS] [SHELL]

@@ -12,7 +12,7 @@ grammar -- and leave them unformatted.
 
 ### Example
 
-```scheme
+```tsq
 ; Don't format strings or comments
 [
   (string)
@@ -36,7 +36,7 @@ query based on context.
 
 ### Example
 
-```scheme
+```tsq
 ; Put a semicolon delimiter after field declarations, unless they already have
 ; one, in which case we do nothing.
 (
@@ -83,7 +83,7 @@ display its argument, to aid debugging.
 Considering the log line above, and let us assume that the query at
 `location (286,1)` is:
 
-```scheme
+```tsq
 (
   "," @append_space
   .
@@ -93,7 +93,7 @@ Considering the log line above, and let us assume that the query at
 
 If we add a `query_name` predicate:
 
-```scheme
+```tsq
 (
   "," @append_space
   .
@@ -145,7 +145,7 @@ they appear in the query file.
 
 Consider, say, the following two queries for the Bash grammar:
 
-```scheme
+```tsq
 ; Query A: Append semicolon
 (
   (word) @append_delimiter
@@ -207,13 +207,13 @@ Note that a capture is put after the node it is associated with. If you
 want to put a space in front of a node, for example, you do so like
 this:
 
-```scheme
+```tsq
 (infix_operator) @prepend_space
 ```
 
 This, on the other hand, will not work:
 
-```scheme
+```tsq
 @append_space (infix_operator)
 ```
 
@@ -222,7 +222,7 @@ This, on the other hand, will not work:
 The behaviour of ["anchors"][tree-sitter:anchors] can be
 counter-intuitive. Consider, for instance, the following query:
 
-```scheme
+```tsq
 (
   (list_entry) @append_space
   .
@@ -237,7 +237,7 @@ last node.
 
 To resolve this issue, match explicitly on the parent node:
 
-```scheme
+```tsq
 (list
   (list_entry) @append_space
   .
@@ -246,7 +246,7 @@ To resolve this issue, match explicitly on the parent node:
 
 Or even implicitly:
 
-```scheme
+```tsq
 (_
   (list_entry) @append_space
   .
@@ -267,7 +267,7 @@ if this; then that; fi
 
 The following query matches the nodes indicated in the comments:
 
-```scheme
+```tsq
 (if_statement
   (_)  ; will match "this"
   .
@@ -290,7 +290,7 @@ outcome. This can significantly impact formatting performance.
 For example, imagine the list `[1 2 3 4 5]`. Adding spaces between
 elements would be best expressed as:
 
-```scheme
+```tsq
 (list
   (element) @append_space
   .
