@@ -162,8 +162,7 @@ pub struct InjectionSpan<'a> {
     /// touching root language content.
     /// See [`crate::splice_formatted_injections`] for more details.
     pub byte_range: std::ops::Range<usize>,
-    /// Set by the `@injection.preserve_indent` capture on `@injection.content`:
-    /// re-anchor the injected content to the host line's indentation and keep
+    /// Re-anchor the injected content to the host line's indentation and keep
     /// its trailing whitespace.
     pub preserve_indent: bool,
     /// Start position of the captured content node.
@@ -189,8 +188,7 @@ pub fn collect_injections<'a>(
 
     let mut cursor = QueryCursor::new();
     let mut spans = Vec::new();
-    // Warn at most once per unknown capture name, per document.
-    let mut warned_captures: HashSet<String> = HashSet::new();
+    let mut invalid_captures: HashSet<String> = HashSet::new();
 
     let mut matches = query.query.matches(&root, source, &mut cursor);
     #[allow(clippy::while_let_on_iterator)] // Not a normal iterator
@@ -207,13 +205,9 @@ pub fn collect_injections<'a>(
                 "injection.preserve_indent" => {
                     preserve_indent_nodes.insert(capture.node().id());
                 }
-                // Captures prefixed with `_` are predicate helpers (e.g.
-                // `@_macro_name` used in `#eq?`), not injection directives, so
-                // they are not warned about. Warn at most once per name.
-                unknown
-                    if !unknown.starts_with('_') && warned_captures.insert(unknown.to_owned()) =>
-                {
-                    crate::warn!("@{unknown} is not a valid injection capture name; ignoring");
+                // Captures prefixed with `_` are predicate helpers (e.g. `@_macro_name` used in `#eq?`)
+                c if !c.starts_with('_') && invalid_captures.insert(c.to_owned()) => {
+                    crate::warn!("@{c} is not a valid injection capture name; ignoring");
                 }
                 _ => {}
             }
