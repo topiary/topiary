@@ -187,9 +187,8 @@ pub fn collect_injections<'a>(
     let mut matches = query.query.matches(&root, source, &mut cursor);
     #[allow(clippy::while_let_on_iterator)] // Not a normal iterator
     while let Some(query_match) = matches.next() {
-        let content_captures = query_match
-            .captures()
-            .filter(|c| c.name(&capture_names) == "injection.content")
+        let content_captures = QueryMatch::captures(query_match)
+            .filter(|c: &QueryCapture| c.name(&capture_names) == "injection.content")
             .collect::<Vec<_>>();
 
         if content_captures.is_empty() {
@@ -213,9 +212,8 @@ pub fn collect_injections<'a>(
             })
             .map(|s| s.to_string())
             .or_else(|| {
-                query_match
-                    .captures()
-                    .find(|c| c.name(&capture_names) == "injection.language")
+                QueryMatch::captures(query_match)
+                    .find(|c: &QueryCapture| c.name(&capture_names) == "injection.language")
                     .and_then(|c| c.node().utf8_text(source).ok())
                     .map(|s| s.to_string())
             });
@@ -493,7 +491,7 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
     let mut query_matches = query.query.matches(&root, source, &mut cursor);
     #[allow(clippy::while_let_on_iterator)] // This is not a normal iterator
     while let Some(query_match) = query_matches.next() {
-        let local_captures: Vec<QueryCapture> = query_match.captures().collect();
+        let local_captures: Vec<QueryCapture> = QueryMatch::captures(query_match).collect();
 
         matches.push(LocalQueryMatch {
             pattern_index: query_match.pattern_index(),
@@ -668,7 +666,7 @@ fn check_for_error_nodes(node: &Node) -> FormatterResult<()> {
     if node.is_error() {
         return Err(report!(FormatterError::Parsing)
             .attach_range(node.range())
-            .attach_language(node.language_name()));
+            .attach_language(node.language().name()));
     }
 
     for child in node.children(&mut node.walk()) {

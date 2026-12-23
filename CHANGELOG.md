@@ -70,6 +70,7 @@ example: `bin/changelog.nu --no-cc-header --save --section Added`
 - [#1364](https://github.com/topiary/topiary/pull/1364) Use `tsq` language alias for Tree-sitter query markdown codeblocks
 - [#1367](https://github.com/topiary/topiary/pull/1367) Updated mdBook and theming for the Topiary Book
 - [#1368](https://github.com/topiary/topiary/pull/1368) Migrated manpage generation to mdbook-madman
+- [#1372](https://github.com/topiary/topiary/pull/1372) Update to Tree-sitter 0.27
 
 ## v0.8.0 - Irresistible Ironwood - 2026-10-01
 

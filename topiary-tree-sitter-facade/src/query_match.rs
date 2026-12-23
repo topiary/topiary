@@ -17,7 +17,7 @@ mod native {
 
         #[inline]
         fn captures(&self) -> impl ExactSizeIterator<Item = QueryCapture<'tree>> {
-            self.captures.iter().map(Into::into)
+            self.captures().iter().map(Into::into)
         }
     }
 }
