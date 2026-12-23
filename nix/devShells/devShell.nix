@@ -39,6 +39,7 @@ devShell (
             jq
             nixdoc
             mdbook
+            topiaryPkgs.mdbook-madman
 
             pkg-config
             openssl.dev

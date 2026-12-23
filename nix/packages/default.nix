@@ -6,6 +6,7 @@
   prefetchLanguagesNickelFile,
   cargoProfile ? "release",
   runBenchmark ? true,
+  sourceDateEpoch ? null,
 }:
 
 let
@@ -19,6 +20,7 @@ let
       prefetchLanguagesNickelFile
       cargoProfile
       runBenchmark
+      sourceDateEpoch
       ;
   };
 in

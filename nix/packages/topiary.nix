@@ -7,6 +7,7 @@
 
   cargoProfile ? "release",
   runBenchmark ? true,
+  sourceDateEpoch ? null,
 }:
 
 let
@@ -14,6 +15,7 @@ let
     fileset
     optional
     optionals
+    optionalString
     makeOverridable
     ;
 
@@ -209,34 +211,27 @@ let
     }
   );
 
-  # The Topiary Book is generated with nixpkgs' mdBook, but the man
-  # pages use an unmaintained plugin which is only compatible with
-  # mdBook v0.4, so we have a separate derivation for that. We can
-  # remove this once a better option exists...
-  mdbook-0-4 =
+  mdbook-madman =
     let
       src = pkgs.fetchCrate {
-        pname = "mdbook";
-        version = "0.4.47";
-        hash = "sha256-ReayYpD6GIsc7B3+ekCU37tN4+knhei8P0BsJOZyz/U=";
+        pname = "mdbook-madman";
+        version = "0.1.0";
+        hash = "sha256-FOVnXb+SFsRPXX+3Ju9F0SXki/AjFZ/Sxxxzr2U99Yo=";
       };
       cargoArtifacts = craneLib'.buildDepsOnly {
         inherit src;
-        pname = "mdbook";
-        version = "0.4.47";
+        pname = "mdbook-madman";
+        version = "0.1.0";
       };
     in
     craneLib'.buildPackage {
       inherit src cargoArtifacts;
-      pname = "mdbook";
-      version = "0.4.47";
-
-      # Tests require the guide directory which isn't included in the crate
-      doCheck = false;
+      pname = "mdbook-madman";
+      version = "0.1.0";
 
       meta = {
-        description = "Creates a book from markdown files";
-        mainProgram = "mdbook";
+        description = "An mdBook renderer for manpages";
+        mainProgram = "mdbook-madman";
       };
     };
 
@@ -259,63 +254,53 @@ let
       mdbook build
     '';
 
+    # The book has more than one output, so mdBook writes each to its own
+    # subdirectory. Only the HTML is wanted here; the manpages are built
+    # by topiary-manpages, so the madman renderer isn't needed (it's
+    # optional, in book.toml).
     installPhase = ''
       mkdir -p $out
-      cp -r book/* $out
+      cp -r book/html/* $out
     '';
   };
 
-  mdbook-manmunge =
-    let
-      src = pkgs.fetchCrate {
-        pname = "mdbook-manmunge";
-        version = "0.0.1";
-        hash = "sha256-mrZTzzk9X71NC/nJME+FbQYM+epin5sByFA0RVhcvRw=";
-      };
-      cargoArtifacts = craneLib'.buildDepsOnly {
-        inherit src;
-        pname = "mdbook-manmunge";
-        version = "0.0.1";
-      };
-    in
-    craneLib'.buildPackage {
-      inherit src cargoArtifacts;
-      pname = "mdbook-manmunge";
-      version = "0.0.1";
-
-      meta = {
-        description = "mdBook pre- and post-processor to help munge (a subset of) the Topiary Book into manpages with mdbook-man";
-        mainProgram = "mdbook-manmunge";
-      };
-    };
-
+  # The manpages are rendered from the Topiary Book's CLI chapters; see
+  # [output.madman] in its book.toml
   topiary-manpages = pkgs.stdenv.mkDerivation {
     pname = "topiary-manpages";
-    version = "1.0";
+    inherit (topiary-cli) version;
 
     src = fileset.toSource {
       root = ../..;
-      fileset = fileset.unions [
-        ../../docs/manpages
-        ../../docs/book/src/cli
-      ];
+      fileset = ../../docs/book;
     };
 
     nativeBuildInputs = [
-      pkgs.gzip
-      mdbook-0-4
-      pkgs.mdbook-man
-      mdbook-manmunge
+      pkgs.mdbook
+      mdbook-madman
     ];
 
+    # SOURCE_DATE_EPOCH dates the manpages. It's set here, rather than as
+    # an attribute, so that stdenv's default can't take precedence.
     buildPhase = ''
-      cd docs/manpages
-      make all
+      set -o pipefail
+      cd docs/book
+
+      ${optionalString (sourceDateEpoch != null) ''
+        export SOURCE_DATE_EPOCH=${toString sourceDateEpoch}
+      ''}
+      export MDBOOK_OUTPUT__MADMAN__SOURCE="Topiary ${topiary-cli.version}"
+      mdbook build 2>&1 | tee build.log
+
+      if grep WARN build.log; then
+        echo "Rendering the Topiary Book produced warnings" >&2
+        exit 1
+      fi
     '';
 
+    # Nix compresses the manpages itself
     installPhase = ''
-      MAN_DIR=$out/share/man \
-      make install
+      install -Dm644 book/madman/topiary.1 $out/share/man/man1/topiary.1
     '';
 
     meta = {
@@ -362,6 +347,7 @@ in
     topiary-queries
     topiary-book
     topiary-manpages
+    mdbook-madman
     ;
 
   default = topiary-cli;

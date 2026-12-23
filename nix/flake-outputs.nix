@@ -15,6 +15,7 @@ let
     import ./default.nix {
       pkgs = import nixpkgs { inherit system; };
       inherit (inputs) advisory-db crane rust-overlay;
+      sourceDateEpoch = inputs.self.lastModified;
       inherit cargoProfile runBenchmark;
     }
   );
