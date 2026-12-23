@@ -10,7 +10,7 @@ Note that `@append_delimiter` is a generalisation of `@append_space`
 (and, respectively, for prepending) where the delimiter is set to `" "`
 (i.e., a space); see [horizontal spacing](horizontal-spacing.md#append_space--prepend_space).
 
-> **Note**\
+> [!NOTE]
 > A delimiter can be any string; it is not limited to a single
 > character.
 
@@ -51,7 +51,7 @@ Remove the matched node from the output.
 )
 ```
 
-> **Note**\
+> [!NOTE]
 > The above example uses a combination of `@delete` and
 > `@append_delimiter` (see [above](#append_delimiter--prepend_delimiter))
 > to effectively implement a rewrite rule.

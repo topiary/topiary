@@ -131,9 +131,6 @@ html {
   --quote-bg: var(--topiary-surface);
   --quote-border: var(--topiary-border);
 
-  /* The legacy <div class="warning"> boxes used throughout the Book */
-  --warning-border: var(--topiary-blossom);
-
   --table-border-color: var(--topiary-border);
   --table-header-bg: var(--topiary-border);
   --table-alternate-bg: var(--topiary-surface);

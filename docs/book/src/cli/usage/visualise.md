@@ -59,7 +59,7 @@ Options:
 ```
 <!-- usage:end -->
 
-> **Note**\
+> [!NOTE]
 > `vis`, `visualize` and `view` are recognised aliases of the
 > `visualise` subcommand.
 
