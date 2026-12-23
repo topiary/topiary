@@ -48,6 +48,7 @@
     "false"
     "fun"
     "import"
+    "as"
     "default"
     "doc"
     "force"
