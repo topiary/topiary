@@ -162,6 +162,14 @@ pub struct InjectionSpan<'a> {
     /// touching root language content.
     /// See [`crate::splice_formatted_injections`] for more details.
     pub byte_range: std::ops::Range<usize>,
+    /// Set when the pattern captures `@injection.preserve_indent`: the 0-based
+    /// host column at which the content's first line begins. The injected
+    /// content is re-anchored to this column
+    /// ([`MultiLineIndent::AnchorTo`](crate::multi_line_indent::MultiLineIndent::AnchorTo))
+    /// and its trailing newline is kept.
+    pub preserve_indent: Option<usize>,
+    /// Start position of the captured content node.
+    pub position: Position,
 }
 
 /// Run an [`InjectionQuery`] against a parsed `tree`, returning every
@@ -183,14 +191,30 @@ pub fn collect_injections<'a>(
 
     let mut cursor = QueryCursor::new();
     let mut spans = Vec::new();
+    let mut invalid_captures: HashSet<String> = HashSet::new();
 
     let mut matches = query.query.matches(&root, source, &mut cursor);
     #[allow(clippy::while_let_on_iterator)] // Not a normal iterator
     while let Some(query_match) = matches.next() {
-        let content_captures = query_match
-            .captures()
-            .filter(|c| c.name(&capture_names) == "injection.content")
-            .collect::<Vec<_>>();
+        let mut content_captures = Vec::new();
+        let mut language_capture = None;
+        let mut preserve_indent_nodes = HashSet::new();
+
+        for capture in query_match.captures() {
+            let name = capture.name(&capture_names);
+            match name.as_ref() {
+                "injection.content" => content_captures.push(capture),
+                "injection.language" => language_capture = Some(capture),
+                "injection.preserve_indent" => {
+                    preserve_indent_nodes.insert(capture.node().id());
+                }
+                // Captures prefixed with `_` are predicate helpers (e.g. `@_macro_name` used in `#eq?`)
+                c if !c.starts_with('_') && invalid_captures.insert(c.to_owned()) => {
+                    crate::warn!("@{c} is not a valid injection capture name; ignoring");
+                }
+                _ => {}
+            }
+        }
 
         if content_captures.is_empty() {
             crate::warn!(
@@ -213,9 +237,7 @@ pub fn collect_injections<'a>(
             })
             .map(|s| s.to_string())
             .or_else(|| {
-                query_match
-                    .captures()
-                    .find(|c| c.name(&capture_names) == "injection.language")
+                language_capture
                     .and_then(|c| c.node().utf8_text(source).ok())
                     .map(|s| s.to_string())
             });
@@ -242,18 +264,35 @@ pub fn collect_injections<'a>(
             if node.start_byte() == node.end_byte() {
                 continue;
             }
+
+            let content = input_content
+                .get(byte_range.clone())
+                .expect("`tree-sitter::Node::{start_byte, end_byte}` should always return a valid string slice indexes range.");
+            let position: Position = node.start_position().into();
+
             spans.push(InjectionSpan {
-                content: input_content
-                    .get(byte_range.clone())
-                    .expect("`tree-sitter::Node::{start_byte, end_byte}` should always return a valid string slice indexes range."),
+                content,
                 language: language_name.clone(),
                 node_id: node.id(),
                 byte_range,
+                // A content node can begin partway through its line's
+                // indentation (ex: markdown's `block_continuation` eats the
+                // list marker's width), so the anchor is the node's own column
+                // plus whatever indentation its text starts with.
+                preserve_indent: preserve_indent_nodes
+                    .contains(&node.id())
+                    .then(|| position.column as usize - 1 + indent_width(content)),
+                position,
             });
         }
     }
 
     spans
+}
+
+/// Byte length of the leading spaces and tabs of `content`.
+fn indent_width(content: &str) -> usize {
+    content.len() - content.trim_start_matches([' ', '\t']).len()
 }
 
 impl From<Point> for Position {

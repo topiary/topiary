@@ -63,10 +63,12 @@ pub mod multi_line_indent {
         pub(crate) tab_significant: bool,
     }
 
-    #[derive(Clone, Debug, Eq, PartialEq)]
+    #[derive(Clone, Debug, Default, Eq, PartialEq)]
     pub enum MultiLineIndent {
+        #[default]
         None,
         MaintainOffset,
+        Anchored(usize),
         EnforceIndentation(EnforceIndentation),
     }
 }
@@ -101,9 +103,9 @@ pub enum Atom {
         original_position: Position,
         // marks the leaf to be printed on a single line, with no indentation
         single_line_no_indent: bool,
-        // if the leaf is multi-line, each line will be indented, not just the first
+        // If the leaf is multi-line, each line will be indented, not just the first.
         multi_line_indent: MultiLineIndent,
-        // don't trim trailing newline characters if set to true
+        // Don't trim trailing newline characters if set to true.
         keep_whitespace: bool,
         capitalisation: Capitalisation,
     },
@@ -475,7 +477,11 @@ fn rewrite_injected_leaves(
             .trim_end_matches('\n')
             .to_owned();
 
-        if !atoms.rewrite_injected_leaf_content(span.node_id, formatted_inner) {
+        if !atoms.rewrite_injected_leaf_content(
+            span.node_id,
+            formatted_inner,
+            span.preserve_indent,
+        )? {
             return Err(report!(FormatterError::Internal(format!(
                 "Could not find leaf for injected {} span",
                 span.language
@@ -495,7 +501,7 @@ fn splice_formatted_injections(
     resolve: Option<&LanguageResolver<'_>>,
     tolerate_parsing_errors: bool,
 ) -> FormatterResult<String> {
-    let mut out = String::with_capacity(input_content.len());
+    let mut atoms = Vec::new();
     let mut cursor = 0;
 
     // sort by span start so we can splice from left-to-right
@@ -518,11 +524,13 @@ fn splice_formatted_injections(
             continue;
         };
 
-        out.push_str(&input_content[cursor..span.byte_range.start]);
+        let range = trim_trailing_indentation(&span);
+
+        atoms.push(Atom::Literal(input_content[cursor..range.start].to_owned()));
 
         let mut formatted_inner = Vec::new();
         formatter_str(
-            span.content,
+            &input_content[range.clone()],
             &mut formatted_inner,
             &inner_language,
             Operation::Format {
@@ -532,22 +540,55 @@ fn splice_formatted_injections(
             },
             resolve,
         )?;
-        let formatted_inner = String::from_utf8(formatted_inner)
-            .context_to()?
-            .trim_end_matches('\n')
-            .to_owned();
 
-        let has_trailing_newline = span.content.ends_with('\n');
-        out.push_str(&formatted_inner);
-        // preserve at most ONE trailing newline
-        if has_trailing_newline {
-            out.push('\n');
-        }
-        cursor = span.byte_range.end;
+        // `@injection.preserve_indent` re-anchors the injected content to the
+        // host line's indentation and keeps trailing whitespace.
+        let (multi_line_indent, keep_whitespace) = match span.preserve_indent {
+            Some(column) => (MultiLineIndent::Anchored(column), true),
+            None => (MultiLineIndent::None, false),
+        };
+
+        atoms.push(Atom::Leaf {
+            content: String::from_utf8(formatted_inner).context_to()?,
+            id: span.node_id,
+            original_position: Position {
+                column: 1,
+                ..span.position
+            },
+            single_line_no_indent: false,
+            multi_line_indent,
+            keep_whitespace,
+            capitalisation: Capitalisation::Pass,
+        });
+
+        cursor = range.end;
     }
 
-    out.push_str(&input_content[cursor..]);
-    Ok(out)
+    atoms.push(Atom::Literal(input_content[cursor..].to_owned()));
+    pretty::render(&atoms, "")
+}
+
+/// Narrow `span`'s byte range so it stops at its last line break.
+///
+/// A content node can run into the indentation of the closing delimiter that
+/// follows it (ex: markdown's `block_continuation`). Those bytes are handed
+/// back to the host text, which emits them verbatim, rather than being passed
+/// to the injected formatter, which would strip them.
+///
+/// Spans that do not opt into `@injection.preserve_indent` are left alone.
+fn trim_trailing_indentation(span: &InjectionSpan) -> std::ops::Range<usize> {
+    let mut range = span.byte_range.clone();
+
+    if span.preserve_indent.is_some()
+        && let Some(last_break) = span.content.rfind('\n')
+        && span.content[last_break + 1..]
+            .trim_start_matches([' ', '\t'])
+            .is_empty()
+    {
+        range.end = range.start + last_break + 1;
+    }
+
+    range
 }
 
 /// Resolves a language string from an injection (e.g. "rust" in ```rust) into a `Language`
@@ -780,6 +821,39 @@ mod tests {
     }
 
     #[test]
+    fn keep_whitespace_preserves_host_leaf_trailing_newline() {
+        // `@keep_whitespace` on a host leaf disables the renderer's default
+        // trailing-newline trim. `code_fence_content`'s node text ends in the
+        // line break that precedes the closing fence.
+        let input = "```json\n[1,2]\n```\n";
+        let run = |query: &str| {
+            let language = language("markdown", query, None);
+            let mut output = Vec::new();
+            formatter_str(
+                input,
+                &mut output,
+                &language,
+                Operation::Format {
+                    skip_idempotence: true,
+                    tolerate_parsing_errors: false,
+                    skip_stage: None,
+                },
+                None,
+            )
+            .unwrap();
+            String::from_utf8(output).unwrap()
+        };
+
+        // Default: the leaf's trailing newline is trimmed.
+        pretty_assert_eq("```json[1,2]```\n", &run("(code_fence_content) @leaf"));
+        // `@keep_whitespace` keeps it.
+        pretty_assert_eq(
+            "```json[1,2]\n```\n",
+            &run("(code_fence_content) @leaf @keep_whitespace"),
+        );
+    }
+
+    #[test]
     fn collect_injections_returns_content_span() {
         let input = r#"rule token = parse
   | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
@@ -827,21 +901,93 @@ mod tests {
             splice_formatted_injections(input, spans, json_injection_resolver(), false).unwrap()
         };
 
-        // no trailing newline
+        // `@injection.preserve_indent` keeps one trailing newline: the closing fence gets
+        // its own line regardless of input layout.
         pretty_assert_eq(
             &splice_fn("```json\n[true, false]```\n"),
-            "```json\n[ true, false ]```\n",
+            "```json\n[ true, false ]\n```\n",
         );
-        // single trailing newline
         pretty_assert_eq(
             &splice_fn("```json\n[true, false]\n```\n"),
             "```json\n[ true, false ]\n```\n",
         );
-        // two or more trailing newlines collapse to one
+        // Extra trailing newlines are not duplicated.
         pretty_assert_eq(
             &splice_fn("```json\n[true, false]\n\n```\n"),
             "```json\n[ true, false ]\n```\n",
         );
+
+        // indented content keeps its indentation, closing fence included
+        pretty_assert_eq(
+            &splice_fn("1. Step:\n\n    ```json\n    [1,2]\n    ```\n"),
+            "1. Step:\n\n    ```json\n    [ 1, 2 ]\n    ```\n",
+        );
+    }
+
+    #[test]
+    fn preserve_indent_agrees_across_pipelines() {
+        use crate::SkipStage;
+
+        // Both pipelines re-anchor the injected content with
+        // `MultiLineIndent::AnchorTo`, so an indented code block must come out
+        // the same whether the host is formatted or spliced into.
+        let input = "# t\n\n  ```json\n  {\"a\":1,\n  \"b\":[1,2,3],\n\n  \"c\":2}\n  ```\n";
+        let expected = "# t\n\n  ```json\n  {\n    \"a\": 1,\n    \"b\": [ 1, 2, 3 ],\n    \"c\": 2\n  }\n  ```\n";
+        let language = markdown_language();
+
+        let run = |skip_stage| {
+            let mut output = Vec::new();
+            formatter_str(
+                input,
+                &mut output,
+                &language,
+                Operation::Format {
+                    skip_idempotence: true,
+                    tolerate_parsing_errors: false,
+                    skip_stage,
+                },
+                json_injection_resolver(),
+            )
+            .unwrap();
+            String::from_utf8(output).unwrap()
+        };
+
+        pretty_assert_eq(expected, &run(None));
+        pretty_assert_eq(expected, &run(Some(SkipStage::HostLanguage)));
+    }
+
+    #[test]
+    fn collect_injections_captures_preserve_indent() {
+        let language = markdown_language();
+        let input = "```json\n[true, false]\n```\n";
+        let tree = parse(input, &language.grammar, false).unwrap();
+        let spans = language.collect_injections(&tree, input);
+
+        assert_eq!(spans.len(), 1);
+        assert_eq!(spans[0].preserve_indent, Some(0));
+    }
+
+    #[test]
+    fn unknown_injection_capture_is_ignored() {
+        // A retired/unknown directive must neither fail the query nor activate
+        // `preserve_indent`; the content span is still collected.
+        let mut language = ocamllex_language();
+        language.injection_query = Some(
+            InjectionQuery::new(
+                &language.grammar,
+                r#"
+((ocaml) @injection.content @keep_whitespace
+ (#set! injection.language "ocaml"))
+"#,
+            )
+            .unwrap(),
+        );
+        let input = "rule token = parse\n  | \"x\" { value }\n";
+        let tree = parse(input, &language.grammar, false).unwrap();
+        let spans = language.collect_injections(&tree, input);
+
+        assert_eq!(spans.len(), 1);
+        assert_eq!(spans[0].preserve_indent, None);
     }
 
     #[test]
@@ -928,6 +1074,39 @@ mod tests {
             r#"rule token = parse
   | "x" { let values = [1; 2; 3] in List.map (fun x -> x + 1) values }"#,
             formatted.trim_end(),
+        );
+    }
+
+    #[test]
+    fn host_multi_line_indent_applies_to_injection_content() {
+        // `(ocaml) @injection.content` is also marked `@multi_line_indent_all`
+        // in the ocamllex formatting query. An injection that does not opt into
+        // `@injection.preserve_indent` must leave that host directive in place,
+        // so the injected action is indented to its host column.
+        let input = "rule token = parse\n\n  | \":\" {\n      match List.assoc_opt id keywords with\n      | Some kw -> kw\n      | _ -> NULLARY_PREDICATE id\n    }\n";
+        let language = ocamllex_language();
+        let inner_language: Arc<Language> = Arc::new(ocaml_language());
+        let mut output = Vec::new();
+
+        formatter_str(
+            input,
+            &mut output,
+            &language,
+            Operation::Format {
+                skip_idempotence: true,
+                tolerate_parsing_errors: false,
+                skip_stage: None,
+            },
+            Some(&|name| Ok((name == "ocaml").then_some(inner_language.clone()))),
+        )
+        .unwrap();
+
+        let formatted = String::from_utf8(output).unwrap();
+        assert!(
+            formatted.contains(
+                "\n      match List.assoc_opt id keywords with\n      | Some kw -> kw\n      | _ -> NULLARY_PREDICATE id\n    }"
+            ),
+            "injected OCaml action lost its host indentation:\n{formatted}"
         );
     }
 
