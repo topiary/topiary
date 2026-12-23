@@ -209,9 +209,11 @@ let
     }
   );
 
-  # We need to pin to mdBook v0.4 for the time being; v0.5 introduces
-  # breaking changes
-  mdbook =
+  # The Topiary Book is generated with nixpkgs' mdBook, but the man
+  # pages use an unmaintained plugin which is only compatible with
+  # mdBook v0.4, so we have a separate derivation for that. We can
+  # remove this once a better option exists...
+  mdbook-0-4 =
     let
       src = pkgs.fetchCrate {
         pname = "mdbook";
@@ -250,7 +252,7 @@ let
       ];
     };
 
-    nativeBuildInputs = [ mdbook ];
+    nativeBuildInputs = [ pkgs.mdbook ];
 
     buildPhase = ''
       cd docs/book
@@ -301,7 +303,7 @@ let
 
     nativeBuildInputs = [
       pkgs.gzip
-      mdbook
+      mdbook-0-4
       pkgs.mdbook-man
       mdbook-manmunge
     ];
@@ -358,8 +360,6 @@ in
     topiary-cli
     topiary-docker
     topiary-queries
-    mdbook
-    mdbook-manmunge
     topiary-book
     topiary-manpages
     ;

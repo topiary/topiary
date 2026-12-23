@@ -42,12 +42,8 @@ $ sudo make install MAN_DIR=/usr/share/man
 
 ### Using Nix
 
-The Topiary Nix devshell provides correct versions of  mdBook,
-`mdbook-man` and `mdbook-manmunge`, comprising the whole toolchain for
-building the manpages.
-
-Alternatively, a package exists that will build the manpages as its
-derivation output, handling all the dependencies for you. For example:
+A package exists that will build the manpages as its derivation output,
+handling all the dependencies for you. For example:
 
 ```console
 $ nix build .#topiary-manpages
