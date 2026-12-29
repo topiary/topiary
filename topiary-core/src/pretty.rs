@@ -383,38 +383,50 @@ mod tests {
     }
 
     #[test]
-    fn test_anchor_to_pads_first_line_and_shifts_the_rest() {
+    fn test_anchored_pads_first_line_and_shifts_the_rest() {
         // Column-zero content rendered at the start of a line: every line,
         // including the first, is padded out to the anchor column.
-        assert_eq!(
-            render(&[anchored_leaf("{\n  \"a\": 1\n}\n", 2)], "").unwrap(),
-            "  {\n    \"a\": 1\n  }\n",
-        );
+        let content = r#"{
+  "a": 1
+}
+"#;
+        let expected = r#"  {
+    "a": 1
+  }
+"#;
+
+        assert_eq!(render(&[anchored_leaf(content, 2)], "").unwrap(), expected);
     }
 
     #[test]
-    fn test_anchor_to_accounts_for_the_current_column() {
+    fn test_anchored_accounts_for_the_current_column() {
         // The preceding literal already emits part of the host indentation, so
         // only the remainder is padded.
+        let content = "[ 1, 2 ]
+";
+        let expected = "    [ 1, 2 ]
+";
+
         assert_eq!(
             render(
-                &[
-                    Atom::Literal("   ".to_owned()),
-                    anchored_leaf("[ 1, 2 ]\n", 4),
-                ],
+                &[Atom::Literal("   ".to_owned()), anchored_leaf(content, 4)],
                 "",
             )
             .unwrap(),
-            "    [ 1, 2 ]\n",
+            expected,
         );
     }
 
     #[test]
-    fn test_anchor_to_leaves_blank_lines_alone() {
-        assert_eq!(
-            render(&[anchored_leaf("a\n\nb", 2)], "").unwrap(),
-            "  a\n\n  b",
-        );
+    fn test_anchored_leaves_blank_lines_alone() {
+        let content = "a
+
+b";
+        let expected = "  a
+
+  b";
+
+        assert_eq!(render(&[anchored_leaf(content, 2)], "").unwrap(), expected);
     }
 
     #[test]

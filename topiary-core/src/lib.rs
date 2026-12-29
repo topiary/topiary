@@ -825,7 +825,10 @@ mod tests {
         // `@keep_whitespace` on a host leaf disables the renderer's default
         // trailing-newline trim. `code_fence_content`'s node text ends in the
         // line break that precedes the closing fence.
-        let input = "```json\n[1,2]\n```\n";
+        let input = r#"```json
+[1,2]
+```
+"#;
         let run = |query: &str| {
             let language = language("markdown", query, None);
             let mut output = Vec::new();
@@ -845,10 +848,16 @@ mod tests {
         };
 
         // Default: the leaf's trailing newline is trimmed.
-        pretty_assert_eq("```json[1,2]```\n", &run("(code_fence_content) @leaf"));
+        pretty_assert_eq(
+            r#"```json[1,2]```
+"#,
+            &run("(code_fence_content) @leaf"),
+        );
         // `@keep_whitespace` keeps it.
         pretty_assert_eq(
-            "```json[1,2]\n```\n",
+            r#"```json[1,2]
+```
+"#,
             &run("(code_fence_content) @leaf @keep_whitespace"),
         );
     }
@@ -901,26 +910,58 @@ mod tests {
             splice_formatted_injections(input, spans, json_injection_resolver(), false).unwrap()
         };
 
+        let fenced = r#"```json
+[ true, false ]
+```
+"#;
+
         // `@injection.preserve_indent` keeps one trailing newline: the closing fence gets
         // its own line regardless of input layout.
         pretty_assert_eq(
-            &splice_fn("```json\n[true, false]```\n"),
-            "```json\n[ true, false ]\n```\n",
+            &splice_fn(
+                r#"```json
+[true, false]```
+"#,
+            ),
+            fenced,
         );
         pretty_assert_eq(
-            &splice_fn("```json\n[true, false]\n```\n"),
-            "```json\n[ true, false ]\n```\n",
+            &splice_fn(
+                r#"```json
+[true, false]
+```
+"#,
+            ),
+            fenced,
         );
         // Extra trailing newlines are not duplicated.
         pretty_assert_eq(
-            &splice_fn("```json\n[true, false]\n\n```\n"),
-            "```json\n[ true, false ]\n```\n",
+            &splice_fn(
+                r#"```json
+[true, false]
+
+```
+"#,
+            ),
+            fenced,
         );
 
         // indented content keeps its indentation, closing fence included
         pretty_assert_eq(
-            &splice_fn("1. Step:\n\n    ```json\n    [1,2]\n    ```\n"),
-            "1. Step:\n\n    ```json\n    [ 1, 2 ]\n    ```\n",
+            &splice_fn(
+                r#"1. Step:
+
+    ```json
+    [1,2]
+    ```
+"#,
+            ),
+            r#"1. Step:
+
+    ```json
+    [ 1, 2 ]
+    ```
+"#,
         );
     }
 
@@ -929,10 +970,27 @@ mod tests {
         use crate::SkipStage;
 
         // Both pipelines re-anchor the injected content with
-        // `MultiLineIndent::AnchorTo`, so an indented code block must come out
+        // `MultiLineIndent::Anchored`, so an indented code block must come out
         // the same whether the host is formatted or spliced into.
-        let input = "# t\n\n  ```json\n  {\"a\":1,\n  \"b\":[1,2,3],\n\n  \"c\":2}\n  ```\n";
-        let expected = "# t\n\n  ```json\n  {\n    \"a\": 1,\n    \"b\": [ 1, 2, 3 ],\n    \"c\": 2\n  }\n  ```\n";
+        let input = r#"# t
+
+  ```json
+  {"a":1,
+  "b":[1,2,3],
+
+  "c":2}
+  ```
+"#;
+        let expected = r#"# t
+
+  ```json
+  {
+    "a": 1,
+    "b": [ 1, 2, 3 ],
+    "c": 2
+  }
+  ```
+"#;
         let language = markdown_language();
 
         let run = |skip_stage| {
@@ -959,7 +1017,10 @@ mod tests {
     #[test]
     fn collect_injections_captures_preserve_indent() {
         let language = markdown_language();
-        let input = "```json\n[true, false]\n```\n";
+        let input = r#"```json
+[true, false]
+```
+"#;
         let tree = parse(input, &language.grammar, false).unwrap();
         let spans = language.collect_injections(&tree, input);
 
@@ -971,18 +1032,25 @@ mod tests {
     fn unknown_injection_capture_is_ignored() {
         // A retired/unknown directive must neither fail the query nor activate
         // `preserve_indent`; the content span is still collected.
-        let mut language = ocamllex_language();
+        let mut language = markdown_language();
         language.injection_query = Some(
             InjectionQuery::new(
                 &language.grammar,
                 r#"
-((ocaml) @injection.content @keep_whitespace
- (#set! injection.language "ocaml"))
+(fenced_code_block
+  (info_string
+    (language) @injection.language
+  )
+  (code_fence_content) @injection.content @keep_whitespace
+)
 "#,
             )
             .unwrap(),
         );
-        let input = "rule token = parse\n  | \"x\" { value }\n";
+        let input = r#"```json
+[true, false]
+```
+"#;
         let tree = parse(input, &language.grammar, false).unwrap();
         let spans = language.collect_injections(&tree, input);
 
@@ -1078,14 +1146,40 @@ mod tests {
     }
 
     #[test]
-    fn host_multi_line_indent_applies_to_injection_content() {
-        // `(ocaml) @injection.content` is also marked `@multi_line_indent_all`
-        // in the ocamllex formatting query. An injection that does not opt into
-        // `@injection.preserve_indent` must leave that host directive in place,
-        // so the injected action is indented to its host column.
-        let input = "rule token = parse\n\n  | \":\" {\n      match List.assoc_opt id keywords with\n      | Some kw -> kw\n      | _ -> NULLARY_PREDICATE id\n    }\n";
-        let language = ocamllex_language();
-        let inner_language: Arc<Language> = Arc::new(ocaml_language());
+    fn injection_without_preserve_indent_is_not_re_anchored() {
+        // `@injection.preserve_indent` is opt-in: without it the host leaf's own
+        // directives are left untouched, so the inner formatter's column-zero
+        // output stays flush left even though the fences are indented.
+        let language = language(
+            "markdown",
+            topiary_queries::markdown(),
+            Some(
+                r#"
+(fenced_code_block
+  (info_string
+    (language) @injection.language
+  )
+  (code_fence_content) @injection.content
+)
+"#,
+            ),
+        );
+        let input = r#"# t
+
+  ```json
+  {"a":1,
+  "b":2}
+  ```
+"#;
+        let expected = r#"# t
+
+  ```json
+{
+  "a": 1,
+  "b": 2
+}
+  ```
+"#;
         let mut output = Vec::new();
 
         formatter_str(
@@ -1097,17 +1191,11 @@ mod tests {
                 tolerate_parsing_errors: false,
                 skip_stage: None,
             },
-            Some(&|name| Ok((name == "ocaml").then_some(inner_language.clone()))),
+            json_injection_resolver(),
         )
         .unwrap();
 
-        let formatted = String::from_utf8(output).unwrap();
-        assert!(
-            formatted.contains(
-                "\n      match List.assoc_opt id keywords with\n      | Some kw -> kw\n      | _ -> NULLARY_PREDICATE id\n    }"
-            ),
-            "injected OCaml action lost its host indentation:\n{formatted}"
-        );
+        pretty_assert_eq(expected, &String::from_utf8(output).unwrap());
     }
 
     #[test]

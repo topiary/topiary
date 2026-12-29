@@ -165,7 +165,7 @@ pub struct InjectionSpan<'a> {
     /// Set when the pattern captures `@injection.preserve_indent`: the 0-based
     /// host column at which the content's first line begins. The injected
     /// content is re-anchored to this column
-    /// ([`MultiLineIndent::AnchorTo`](crate::multi_line_indent::MultiLineIndent::AnchorTo))
+    /// ([`MultiLineIndent::Anchored`](crate::multi_line_indent::MultiLineIndent::Anchored))
     /// and its trailing newline is kept.
     pub preserve_indent: Option<usize>,
     /// Start position of the captured content node.
