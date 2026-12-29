@@ -66,7 +66,15 @@ pub fn render(atoms: &[Atom], indent: &str) -> FormatterResult<String> {
                 if *single_line_no_indent {
                     // The line break after the content has been previously added
                     // as a `Hardline` in the atom stream.
-                    writeln!(buffer).context_to()?;
+                    let line_start = buffer.rfind('\n').map_or(0, |i| i + 1);
+                    if buffer[line_start..].trim().is_empty() {
+                        // We are already at the start of a line (e.g. after a
+                        // `Hardline` or `Blankline`): just drop its indentation,
+                        // rather than adding another line break.
+                        buffer.truncate(line_start);
+                    } else {
+                        writeln!(buffer).context_to()?;
+                    }
                 }
                 let content = if *keep_whitespace {
                     content
@@ -1441,6 +1449,54 @@ mod tests {
                 );
             }
         }
+    }
+
+    fn leaf(content: &str, single_line_no_indent: bool) -> Atom {
+        Atom::Leaf {
+            content: content.to_owned(),
+            id: 0,
+            original_position: start_position(),
+            single_line_no_indent,
+            multi_line_indent: MultiLineIndent::None,
+            keep_whitespace: false,
+            capitalisation: Capitalisation::Pass,
+        }
+    }
+
+    // https://github.com/tweag/topiary/issues/1062
+    #[test]
+    fn test_render_single_line_no_indent_after_line_break() {
+        for (separator, expected) in [
+            (Atom::Hardline, "{\n  cat\n#a\n  echo\n}"),
+            (Atom::Blankline, "{\n  cat\n\n#a\n  echo\n}"),
+        ] {
+            let atoms = [
+                Atom::Literal("{".to_owned()),
+                Atom::IndentStart,
+                Atom::Hardline,
+                leaf("cat", false),
+                separator,
+                leaf("#a", true),
+                Atom::Hardline,
+                leaf("echo", false),
+                Atom::IndentEnd,
+                Atom::Hardline,
+                Atom::Literal("}".to_owned()),
+            ];
+            assert_eq!(render(&atoms, "  ").unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn test_render_single_line_no_indent_mid_line() {
+        let atoms = [
+            Atom::IndentStart,
+            leaf("x", false),
+            leaf("#a", true),
+            Atom::Hardline,
+            leaf("y", false),
+        ];
+        assert_eq!(render(&atoms, "  ").unwrap(), "x\n#a\n  y");
     }
 
     fn cartesian_product<AS, BS>(
