@@ -399,7 +399,13 @@ pub fn formatter_tree(
                 injection_leaf_nodes,
             )?;
 
-            rewrite_injected_leaves(&mut atoms, spans, resolve, tolerate_parsing_errors)?;
+            rewrite_injected_leaves(
+                &mut atoms,
+                input_content,
+                spans,
+                resolve,
+                tolerate_parsing_errors,
+            )?;
 
             // Various post-processing of whitespace
             atoms.post_process();
@@ -442,6 +448,7 @@ pub fn formatter_tree(
 
 fn rewrite_injected_leaves(
     atoms: &mut atom_collection::AtomCollection,
+    input_content: &str,
     spans: Vec<InjectionSpan>,
     resolve: Option<&LanguageResolver<'_>>,
     tolerate_parsing_errors: bool,
@@ -468,7 +475,8 @@ fn rewrite_injected_leaves(
                 skip_stage: None,
             },
             resolve,
-        )?;
+        )
+        .map_err(|report| locate_in_host(report, &span, input_content))?;
 
         let formatted_inner = String::from_utf8(formatted_inner)
             .context_to()?
@@ -484,6 +492,19 @@ fn rewrite_injected_leaves(
     }
 
     Ok(())
+}
+
+/// Errors in injected content are reported relative to that content; point
+/// them at its location in the host input instead.
+fn locate_in_host(
+    mut report: rootcause::Report<FormatterError>,
+    span: &InjectionSpan,
+    input_content: &str,
+) -> rootcause::Report<FormatterError> {
+    if let Some(error_span) = report.get_span() {
+        error_span.relocate_into_host(span.content, input_content, span.byte_range.start);
+    }
+    report
 }
 
 /// Splice formatted injection matched content back into the input text at each
@@ -531,7 +552,8 @@ fn splice_formatted_injections(
                 skip_stage: None,
             },
             resolve,
-        )?;
+        )
+        .map_err(|report| locate_in_host(report, &span, input_content))?;
         let formatted_inner = String::from_utf8(formatted_inner)
             .context_to()?
             .trim_end_matches('\n')
@@ -749,6 +771,40 @@ mod tests {
             return;
         }
         panic!("Expected a parsing error on line 1, but got {result:?}");
+    }
+
+    /// A parsing error in injected content should point into the host input
+    #[test]
+    fn injection_parsing_error_location_is_in_host() {
+        use crate::SkipStage;
+
+        let input = "# Title\n\nSome text\n\n```json\n{\"foo\":{\"bar\"}}\n```\n";
+        let json_start = input.find('{').unwrap() as u32;
+        let language = markdown_language();
+
+        for skip_stage in [None, Some(SkipStage::HostLanguage)] {
+            let mut output = Vec::new();
+            let mut result = formatter_str(
+                input,
+                &mut output,
+                &language,
+                Operation::Format {
+                    skip_idempotence: true,
+                    tolerate_parsing_errors: false,
+                    skip_stage,
+                },
+                json_injection_resolver(),
+            );
+
+            let range = result
+                .get_span()
+                .and_then(|s| s.range)
+                .unwrap_or_else(|| panic!("Expected a parsing error, but got {result:?}"));
+            assert_eq!(range.start_point().row(), 5, "{range:?}");
+            assert_eq!(range.end_point().row(), 5, "{range:?}");
+            assert!(range.start_byte() >= json_start, "{range:?}");
+            assert!(range.end_byte() as usize <= input.len(), "{range:?}");
+        }
     }
 
     #[test]

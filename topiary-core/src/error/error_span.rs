@@ -21,7 +21,7 @@ use rootcause::{
     },
     markers::{ObjectMarkerFor, SendSync},
 };
-use topiary_tree_sitter_facade::Range;
+use topiary_tree_sitter_facade::{Point, Range};
 
 /// ErrorSpan is meant to represent error codes that lives outside of the topiary
 /// call stack and is rendered with [`miette::Report`].
@@ -92,6 +92,34 @@ impl ErrorSpan {
     pub fn with_range(mut self, range: Range) -> Self {
         self.set_range(range);
         self
+    }
+
+    /// Moves a span reported against injected `content` to where that content
+    /// starts in `host`, at byte `offset`. Spans for other sources (e.g. a
+    /// query file) are left untouched.
+    pub(crate) fn relocate_into_host(&mut self, content: &str, host: &str, offset: usize) {
+        if self.source.as_deref() != Some(content) {
+            return;
+        }
+        if let Some(range) = self.range {
+            let before = &host[..offset];
+            let row = before.matches('\n').count() as u32;
+            let column = (offset - before.rfind('\n').map_or(0, |i| i + 1)) as u32;
+            let shift = |point: Point| {
+                if point.row() == 0 {
+                    Point::new(row, column + point.column())
+                } else {
+                    Point::new(row + point.row(), point.column())
+                }
+            };
+            self.set_range(Range::new(
+                range.start_byte() + offset as u32,
+                range.end_byte() + offset as u32,
+                &shift(range.start_point()),
+                &shift(range.end_point()),
+            ));
+        }
+        self.set_source(host);
     }
 
     fn set_label(&mut self, label: String) {

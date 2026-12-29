@@ -57,6 +57,7 @@ example: `bin/changelog.nu --no-cc-header --save --section Added`
 - [#1293](https://github.com/topiary/topiary/pull/1293) Language server (`topiary-lsp` crate), available as `topiary lsp` when `topiary-cli` is built with the `lsp` feature. Supports document formatting, including injected languages, and respects `--skip-language`.
 
 ### Fixed
+- [#1374](https://github.com/topiary/topiary/pull/1374) Parse errors in injected content are reported at their location in the host file
 - [#1373](https://github.com/topiary/topiary/pull/1373) `@single_line_no_indent` no longer adds a blank line before the node, thanks to @sujal712
 - [#1348](https://github.com/topiary/topiary/pull/1348) injections now preserve trailing newlines
 - [#1343](https://github.com/topiary/topiary/pull/1343) Add callout when failing to copy queries during fetch
