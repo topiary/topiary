@@ -56,6 +56,9 @@ example: `bin/changelog.nu --no-cc-header --save --section Added`
 - [#1358](https://github.com/topiary/topiary/pull/1358) Expose setting cache directory
 - [#1293](https://github.com/topiary/topiary/pull/1293) Language server (`topiary-lsp` crate), available as `topiary lsp` when `topiary-cli` is built with the `lsp` feature. Supports document formatting, including injected languages, and respects `--skip-language`.
 
+### Removed
+- [#1375](https://github.com/topiary/topiary/pull/1375) Retired `topiary-web-tree-sitter-sys`
+
 ### Fixed
 - [#1348](https://github.com/topiary/topiary/pull/1348) injections now preserve trailing newlines
 - [#1343](https://github.com/topiary/topiary/pull/1343) Add callout when failing to copy queries during fetch
