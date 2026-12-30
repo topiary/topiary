@@ -29,9 +29,7 @@ use serde::Deserialize;
 
 use crate::paths::PathResolver;
 
-#[cfg(not(target_arch = "wasm32"))]
 use crate::error::TopiaryConfigFetchingError;
-#[cfg(not(target_arch = "wasm32"))]
 use crate::language::LocalRepos;
 
 use crate::error::{TopiaryConfigError, TopiaryConfigResult};
@@ -129,7 +127,6 @@ impl Configuration {
     }
 
     /// Create the configured cache directory (and any missing parents), if one is set.
-    #[cfg(not(target_arch = "wasm32"))]
     fn ensure_cache_dir(&self) -> TopiaryConfigResult<()> {
         if let Some(dir) = self.cache_dir() {
             log::debug!("Creating cache directory: {}", dir.display());
@@ -143,7 +140,6 @@ impl Configuration {
     /// # Errors
     ///
     /// If any grammar could not build, a `TopiaryConfigFetchingError` is returned.
-    #[cfg(not(target_arch = "wasm32"))]
     fn fetch_language(
         language: &Language,
         force: bool,
@@ -209,7 +205,6 @@ impl Configuration {
     /// # Errors
     ///
     /// If the language could not be found or the Grammar could not be build, a `TopiaryConfigError` is returned.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn prefetch_language<T>(&self, language: T, force: bool) -> TopiaryConfigResult<()>
     where
         T: AsRef<str> + fmt::Display,
@@ -227,7 +222,6 @@ impl Configuration {
     /// # Errors
     ///
     /// If any Grammar could not be build, a `TopiaryConfigError` is returned.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn prefetch_languages(&self, force: bool) -> TopiaryConfigResult<()> {
         self.ensure_cache_dir()?;
         let repos = LocalRepos::new();
@@ -497,7 +491,6 @@ mod tests {
         ));
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn ensure_cache_dir_creates_configured_directory() {
         let tmp = tempfile::tempdir().unwrap();

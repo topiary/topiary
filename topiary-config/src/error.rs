@@ -17,7 +17,6 @@ pub enum TopiaryConfigError {
         field: String,
     },
     NoExtension(path::PathBuf),
-    #[cfg(not(target_arch = "wasm32"))]
     QueryFileNotFound(path::PathBuf),
     Io(io::Error),
     Missing,
@@ -37,7 +36,6 @@ pub enum TopiaryConfigError {
         error: nickel_lang_core::deserialize::RustDeserializationError,
         files: Box<Files>,
     },
-    #[cfg(not(target_arch = "wasm32"))]
     Fetching(TopiaryConfigFetchingError),
 }
 
@@ -45,7 +43,6 @@ pub enum TopiaryConfigError {
 /// Topiary can fetch an compile grammars, doing so may create errors.
 /// Usually, this error would be part of the `TopiaryConfigError`, however, that enum also includes `nickel_lang_core::error::Error`, which does not implement Sync/Send.
 /// Since fetching an compilation is something that can easily be parallelized, we create a special error that DOES implement Sync/Send.
-#[cfg(not(target_arch = "wasm32"))]
 pub enum TopiaryConfigFetchingError {
     Git(anyhow::Error),
     Build(tree_sitter_loader::LoaderError),
@@ -81,7 +78,6 @@ impl fmt::Display for TopiaryConfigError {
                 "You tried to format {} without specifying a language, but we cannot automatically detect the language because we can't find the filetype extension.",
                 path.display()
             ),
-            #[cfg(not(target_arch = "wasm32"))]
             TopiaryConfigError::QueryFileNotFound(path) => write!(
                 f,
                 "We could not find the query file: \"{}\" anywhere. If you use the TOPIARY_LANGUAGE_DIR environment variable, make sure it set set correctly.",
@@ -107,13 +103,11 @@ impl fmt::Display for TopiaryConfigError {
             TopiaryConfigError::NickelDeserialization { error, .. } => {
                 write!(f, "Failed to deserialize Topiary configuration: {error}")
             }
-            #[cfg(not(target_arch = "wasm32"))]
             TopiaryConfigError::Fetching(e) => write!(f, "Error Fetching Language: {e}"),
         }
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl fmt::Display for TopiaryConfigFetchingError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -154,7 +148,6 @@ impl From<nickel_lang_core::program::BuilderError> for TopiaryConfigError {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl From<TopiaryConfigFetchingError> for TopiaryConfigError {
     fn from(e: TopiaryConfigFetchingError) -> Self {
         Self::Fetching(e)
@@ -167,7 +160,6 @@ impl From<io::Error> for TopiaryConfigError {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl From<io::Error> for TopiaryConfigFetchingError {
     fn from(e: io::Error) -> Self {
         Self::Io(e)
@@ -180,7 +172,6 @@ impl From<topiary_tree_sitter_facade::LanguageError> for TopiaryConfigError {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl From<libloading::Error> for TopiaryConfigFetchingError {
     fn from(e: libloading::Error) -> Self {
         Self::LibLoading(e)
@@ -190,7 +181,6 @@ impl From<libloading::Error> for TopiaryConfigFetchingError {
 impl error::Error for TopiaryConfigError {
     fn source(&self) -> Option<&(dyn error::Error + 'static)> {
         match self {
-            #[cfg(not(target_arch = "wasm32"))]
             TopiaryConfigError::Io(e) => e.source(),
             _ => None,
         }
