@@ -34,7 +34,7 @@ mod native {
 
         #[inline]
         pub fn child_count(&self) -> u32 {
-            u32::try_from(self.inner.child_count()).unwrap()
+            self.inner.child_count()
         }
 
         #[inline]
@@ -144,11 +144,6 @@ mod native {
         #[inline]
         pub fn language(&self) -> LanguageRef<'_> {
             self.inner.language().into()
-        }
-
-        #[inline]
-        pub fn language_name(&self) -> Option<&'static str> {
-            self.inner.language().name()
         }
 
         #[inline]
