@@ -8,9 +8,7 @@ homepage.workspace = true
 repository.workspace = true
 documentation.workspace = true
 readme.workspace = true
-description = """
-  Topiary's uniform interface for `tree-sitter` (rust) and `web-tree-sitter` (wasm-bindgen)
-"""
+description = "Topiary's uniform interface for `tree-sitter`"
 
 [dependencies]
 tree-sitter.workspace = true

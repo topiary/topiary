@@ -31,9 +31,3 @@ pub use tree::*;
 pub use tree_cursor::*;
 
 pub struct TreeSitter;
-
-impl TreeSitter {
-    pub async fn init() -> Result<(), Box<dyn std::error::Error>> {
-        Ok(())
-    }
-}

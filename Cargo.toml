@@ -71,7 +71,6 @@ tree-sitter-language = "0.1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 wasm-bindgen-test = "0.3"
-web-sys = "0.3"
 
 # NOTE Keep these versions aligned
 tree-sitter = "=0.27.3"         # NOTE Update tree-sitter-loader to match
