@@ -33,13 +33,7 @@ pub use tree_cursor::*;
 pub struct TreeSitter;
 
 impl TreeSitter {
-    #[cfg(not(target_arch = "wasm32"))]
     pub async fn init() -> Result<(), Box<dyn std::error::Error>> {
         Ok(())
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    pub async fn init() -> Result<(), wasm_bindgen::JsError> {
-        topiary_web_tree_sitter_sys::TreeSitter::init().await
     }
 }
