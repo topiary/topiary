@@ -16,7 +16,6 @@ members = [
   "topiary-config",
   "topiary-resolver",
   "topiary-lsp",
-  "topiary-web-tree-sitter-sys",
   "topiary-tree-sitter-facade",
   "examples/*",
 ]
@@ -85,7 +84,6 @@ topiary-resolver = { version = "0.8.0", path = "./topiary-resolver", default-fea
 topiary-core = { version = "0.8.0", path = "./topiary-core" }
 topiary-queries = { version = "0.8.0", path = "./topiary-queries" }
 topiary-tree-sitter-facade = { version = "0.8.0", path = "./topiary-tree-sitter-facade" }
-topiary-web-tree-sitter-sys = { version = "0.8.0", path = "./topiary-web-tree-sitter-sys" }
 similar = "3.2"
 rootcause-backtrace = "0.13.0"
 
