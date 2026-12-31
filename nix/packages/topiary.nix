@@ -28,10 +28,16 @@ let
     }
   );
 
+  # NOTE For WASIp3 support, we need Rust 1.100 or later. As of writing,
+  # this isn't in nixpkgs so we override from rust-overlay.
   craneLibWasm = craneLib'.overrideToolchain (
     p:
-    p.rust-bin.stable."1.98.1".default.override {
-      targets = [ "wasm32-unknown-unknown" ];
+    p.rust-bin.stable."1.100.1".default.override {
+      targets = [
+        "wasm32-unknown-unknown"
+        "wasm32-wasip2"
+        "wasm32-wasip3"
+      ];
     }
   );
 
@@ -73,17 +79,29 @@ let
     ];
   };
 
-  wasmArgs = commonArgs // {
-    pname = "topiary-core-wasm";
+  wasmArgs =
+    target:
+    let
+      t = builtins.replaceStrings [ "-" ] [ "_" ] "wasm32-${target}";
+    in
+    commonArgs
+    // {
+      pname = "topiary-core-wasm32-${target}";
 
-    CARGO_BUILD_TARGET = "wasm32-unknown-unknown";
-    CC_wasm32_unknown_unknown = "${pkgs.llvmPackages.clang-unwrapped}/bin/clang";
-    AR_wasm32_unknown_unknown = "${pkgs.llvmPackages.bintools-unwrapped}/bin/llvm-ar";
+      CARGO_BUILD_TARGET = "wasm32-${target}";
 
-    cargoExtraArgs = "-p topiary-core --locked";
+      # We need LLVM 23 for wasm32-wasip3 support
+      "CC_${t}" = "${pkgs.llvmPackages_23.clang-unwrapped}/bin/clang";
+      "AR_${t}" = "${pkgs.llvmPackages_23.bintools-unwrapped}/bin/llvm-ar";
 
-    doCheck = false;
-  };
+      cargoExtraArgs = "-p topiary-core --locked";
+
+      doCheck = false;
+    }
+    // pkgs.lib.optionalAttrs (pkgs.lib.hasPrefix "wasi" target) {
+      # The wasip1 headers work fine for both wasip2 and wasip3
+      "CFLAGS_${t}" = "-isystem ${pkgs.pkgsCross.wasi32.wasilibc.dev}/include/wasm32-wasip1";
+    };
 
   prepareTopiaryDefaultConfiguration = ''
     cp ${prefetchLanguagesNickelFile ../../topiary-config/languages.ncl} topiary-config/languages.ncl
@@ -91,7 +109,11 @@ let
 
   cargoArtifacts = craneLib'.buildDepsOnly commonArgs;
 
-  wasmCargoArtifacts = craneLibWasm.buildDepsOnly wasmArgs;
+  wasmCargoArtifacts = target: craneLibWasm.buildDepsOnly (wasmArgs target);
+
+  wasmCore =
+    target:
+    craneLibWasm.cargoBuild (wasmArgs target // { cargoArtifacts = wasmCargoArtifacts target; });
 
   workspace-tests = craneLib'.cargoNextest (
     commonArgs
@@ -195,7 +217,9 @@ let
     }
   );
 
-  topiary-core-wasm = craneLibWasm.cargoBuild (wasmArgs // { cargoArtifacts = wasmCargoArtifacts; });
+  topiary-core-wasm = wasmCore "unknown-unknown";
+  topiary-core-wasip2 = wasmCore "wasip2";
+  topiary-core-wasip3 = wasmCore "wasip3";
 
   topiary-cli = makeOverridable (
     {
@@ -379,6 +403,8 @@ in
     client-app
     topiary-core
     topiary-core-wasm
+    topiary-core-wasip2
+    topiary-core-wasip3
     topiary-cli
     topiary-docker
     topiary-queries
