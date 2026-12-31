@@ -1,9 +1,7 @@
 //! This module contains the `Language` struct, which represents a language configuration, and
 //! associated methods.
 
-#[cfg(not(target_arch = "wasm32"))]
 use anyhow::anyhow;
-#[cfg(not(target_arch = "wasm32"))]
 use gix::{
     ObjectId,
     interrupt::IS_INTERRUPTED,
@@ -11,21 +9,16 @@ use gix::{
     remote::{self, Direction, fetch, fetch::refmap},
     worktree::state::checkout,
 };
-#[cfg(not(target_arch = "wasm32"))]
 use std::num::NonZero;
-#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
-#[cfg(not(target_arch = "wasm32"))]
 use std::sync::Mutex;
 use std::{
     collections::{HashMap, HashSet, hash_map::Entry},
     path::Path,
 };
-#[cfg(not(target_arch = "wasm32"))]
 use tempfile::TempDir;
 
 use crate::error::TopiaryConfigResult;
-#[cfg(not(target_arch = "wasm32"))]
 use crate::error::{TopiaryConfigError, TopiaryConfigFetchingError};
 
 /// Language definitions, as far as the CLI and configuration are concerned, contain everything
@@ -57,7 +50,6 @@ pub struct LanguageConfiguration {
 
     /// Optional map of named queries (e.g. `formatting`, `injections`). When present, entries
     /// override the disk-search chain in `find_query_file`.
-    #[cfg(not(target_arch = "wasm32"))]
     #[serde(default)]
     // TODO Query source
     pub queries: Option<HashMap<String, Query>>,
@@ -65,7 +57,6 @@ pub struct LanguageConfiguration {
 
 #[derive(Debug, serde::Deserialize, PartialEq, serde::Serialize, Clone)]
 pub struct Grammar {
-    #[cfg(not(target_arch = "wasm32"))]
     pub source: GrammarSource,
     /// If symbol of the language in the compiled grammar. Usually this is
     /// `tree_sitter_<LANGUAGE_NAME>`, but in rare cases it differs. For
@@ -75,7 +66,6 @@ pub struct Grammar {
 }
 
 #[derive(Debug, serde::Deserialize, PartialEq, serde::Serialize, Clone)]
-#[cfg(not(target_arch = "wasm32"))]
 pub enum GrammarSource {
     #[serde(rename = "path")]
     Path(PathBuf),
@@ -91,7 +81,6 @@ pub enum GrammarSource {
 /// A query file location. Either a local `path`, or a `path` inside a git checkout that
 /// Topiary will fetch and cache on demand.
 #[derive(Debug, serde::Deserialize, PartialEq, serde::Serialize, Clone)]
-#[cfg(not(target_arch = "wasm32"))]
 pub struct QuerySource {
     /// Optional git source; when present, `path` is resolved relative to the checkout root.
     pub git: Option<GitSource>,
@@ -104,13 +93,11 @@ pub struct QuerySource {
 /// non-exhaustive so this is a struct rather than a tuple around `QuerySource` to allow
 /// future per-query metadata.
 #[derive(Debug, serde::Deserialize, PartialEq, serde::Serialize, Clone)]
-#[cfg(not(target_arch = "wasm32"))]
 pub struct Query {
     pub source: QuerySource,
 }
 
 #[derive(Debug, serde::Deserialize, PartialEq, Eq, Hash, serde::Serialize, Clone)]
-#[cfg(not(target_arch = "wasm32"))]
 pub struct GitSource {
     /// The URL of the git repository that contains the tree-sitter grammar.
     pub git: String,
@@ -148,13 +135,11 @@ impl Language {
     }
 
     /// Look up a named `Query` entry (e.g. "formatting", "injections") on this language's config.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn config_query(&self, query_name: &str) -> Option<&Query> {
         self.config.queries.as_ref()?.get(query_name)
     }
 
     /// Resolve a [`QuerySource`] to an on-disk path
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn resolve_query_path(
         &self,
         source: &QuerySource,
@@ -162,7 +147,6 @@ impl Language {
         self.resolve_query_path_with(source, &LocalRepos::new(), None)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn resolve_query_path_with(
         &self,
         source: &QuerySource,
@@ -206,12 +190,10 @@ impl Language {
     /// `"injections"`, matching the constants exported by `topiary-queries`).
     ///
     /// Prefer `languages.<language>.<query_name>` config entries over implicit query paths.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn find_query_file(&self, query_name: &str) -> TopiaryConfigResult<PathBuf> {
         self.find_query_file_with(query_name, &LocalRepos::new(), None)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn find_query_file_with(
         &self,
         query_name: &str,
@@ -279,7 +261,6 @@ formatting queries with '<language_name>.scm' filenames deprecated and will not 
         Ok(path_match)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     // Returns the library path, and ensures the parent directories exist.
     pub fn grammar_file(&self, starting_directory: Option<&Path>) -> std::io::Result<PathBuf> {
         match &self.config.grammar.source {
@@ -294,7 +275,6 @@ formatting queries with '<language_name>.scm' filenames deprecated and will not 
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     // NOTE: Much of the following code is heavily inspired by the `helix-loader` crate with license MPL-2.0.
     // To be safe, assume any and all of the following code is MLP-2.0 and copyrighted to the Helix project.
     pub fn fetch_grammar(
@@ -303,7 +283,6 @@ formatting queries with '<language_name>.scm' filenames deprecated and will not 
         self.fetch_grammar_with(&LocalRepos::new(), None)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn fetch_grammar_with(
         &self,
         repos: &LocalRepos,
@@ -350,27 +329,6 @@ formatting queries with '<language_name>.scm' filenames deprecated and will not 
         };
         std::mem::forget(library);
         Ok(topiary_tree_sitter_facade::Language::from(language))
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    pub async fn grammar(&self) -> TopiaryConfigResult<topiary_tree_sitter_facade::Language> {
-        let language_name = self.name.as_str();
-
-        let grammar_path = if language_name == "tree_sitter_query" {
-            "/playground/scripts/tree-sitter-query.wasm".to_string()
-        } else {
-            format!("/playground/scripts/tree-sitter-{language_name}.wasm")
-        };
-
-        Ok(
-            topiary_web_tree_sitter_sys::Language::load_path(&grammar_path)
-                .await
-                .map_err(|e| {
-                    let error: topiary_tree_sitter_facade::LanguageError = e.into();
-                    error
-                })?
-                .into(),
-        )
     }
 }
 
@@ -428,7 +386,6 @@ impl LocalRepos {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl GitSource {
     /// This function is heavily inspired by the one used in Nickel:
     /// <https://github.com/tweag/nickel/blob/master/git/src/lib.rs>
@@ -532,7 +489,7 @@ fn source_object_id(source: &refmap::Source) -> Result<ObjectId> {
     }
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use nickel_lang_core::deserialize::from_str as from_nickel_str;

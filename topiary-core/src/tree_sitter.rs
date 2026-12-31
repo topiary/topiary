@@ -1,7 +1,3 @@
-// WASM build doesn't use topiary_tree_sitter_facade::QueryMatch or
-// streaming_iterator::StreamingIterator
-#![cfg_attr(target_arch = "wasm32", allow(unused_imports))]
-
 use std::{collections::HashSet, fmt::Display, ops::Deref as _};
 
 use miette::{LabeledSpan, Severity, SourceSpan};
@@ -76,7 +72,6 @@ impl TopiaryQuery {
 
     /// Calculates the provided position of the Pattern in the query source file
     /// from the byte offset of the pattern in the query.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn pattern_position(&self, pattern_index: usize) -> Position {
         let byte_offset = self.query.start_byte_for_pattern(pattern_index);
         let (row, column) =
@@ -93,11 +88,6 @@ impl TopiaryQuery {
             row: row + 1,
             column: column + 1,
         }
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    pub fn pattern_position(&self, _pattern_index: usize) -> Position {
-        unimplemented!()
     }
 }
 
@@ -322,7 +312,6 @@ impl NodeExt for Node<'_> {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl NodeExt for tree_sitter::Node<'_> {
     fn display_one_based(&self) -> String {
         format!(
@@ -523,9 +512,8 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
     #[cfg(feature = "log")]
     let mut pattern_positions: Vec<Option<Position>> = Vec::new();
 
-    // The web bindings for tree-sitter do not have support for pattern_count, so instead we will resize as needed
     // Only reallocate if we are actually going to use the vec
-    #[cfg(all(not(target_arch = "wasm32"), feature = "log"))]
+    #[cfg(feature = "log")]
     if log::log_enabled!(log::Level::Debug) {
         pattern_positions.resize(query.query.pattern_count(), None);
     }
@@ -575,12 +563,6 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
         // NOTE: Only performed if logging is enabled to avoid unnecessary computation of Position
         #[cfg(feature = "log")]
         if log::log_enabled!(log::Level::Debug) {
-            #[cfg(target_arch = "wasm32")]
-            // Resize the pattern_positions vector if we need to store more positions
-            if m.pattern_index >= pattern_positions.len() {
-                pattern_positions.resize(m.pattern_index + 1, None);
-            }
-
             // Fetch from pattern_positions, otherwise insert
             let pos = pattern_positions[m.pattern_index].unwrap_or_else(|| {
                 let pos = query.pattern_position(m.pattern_index);
@@ -813,7 +795,6 @@ fn check_predicates(predicates: &QueryPredicates) -> FormatterResult<()> {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 /// Check if the input tests all patterns in the query, by successively disabling
 /// all patterns. If disabling a pattern does not decrease the number of matches,
 /// then that pattern originally matched nothing in the input.
@@ -914,13 +895,4 @@ pub fn check_query_coverage(
         cover_percentage,
         missing_patterns,
     })
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn check_query_coverage(
-    _input_content: &str,
-    _original_query: &TopiaryQuery,
-    _grammar: &topiary_tree_sitter_facade::Language,
-) -> FormatterResult<CoverageData> {
-    unimplemented!();
 }

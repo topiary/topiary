@@ -8,21 +8,9 @@ homepage.workspace = true
 repository.workspace = true
 documentation.workspace = true
 readme.workspace = true
-description = """
-  Topiary's uniform interface for `tree-sitter` (rust) and `web-tree-sitter` (wasm-bindgen)
-"""
+description = "Topiary's uniform interface for `tree-sitter`"
 
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+[dependencies]
 tree-sitter.workspace = true
 tree-sitter-language.workspace = true
 streaming-iterator.workspace = true
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-js-sys.workspace = true
-wasm-bindgen = { workspace = true, features = ["strict-macro"] }
-web-sys.workspace = true
-topiary-web-tree-sitter-sys.workspace = true
-
-[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-wasm-bindgen-futures.workspace = true
-wasm-bindgen-test.workspace = true

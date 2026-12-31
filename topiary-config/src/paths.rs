@@ -200,7 +200,7 @@ fn as_record_mut(value: &mut NickelValue) -> Option<&mut RecordData> {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod tests {
     use std::fs;
 

@@ -17,23 +17,20 @@ license.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+clap = { workspace = true, features = ["derive"] }
 directories.workspace = true
 gix.workspace = true
+libloading.workspace = true
 log.workspace = true
 nickel-lang-core.workspace = true
 rayon = { workspace = true, optional = true }
 serde = { workspace = true, features = ["derive"] }
 tempfile.workspace = true
 tree-sitter-language.workspace = true
+tree-sitter-loader.workspace = true
 
 topiary-queries.workspace = true
 topiary-tree-sitter-facade.workspace = true
-topiary-web-tree-sitter-sys.workspace = true
-
-[target.'cfg(not(target_family = "wasm"))'.dependencies]
-clap = { workspace = true, features = ["derive"] }
-tree-sitter-loader.workspace = true
-libloading.workspace = true
 
 [features]
 default = [ "parallel" ]
