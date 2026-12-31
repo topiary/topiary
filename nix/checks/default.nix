@@ -14,6 +14,7 @@ in
 {
   inherit (topiaryPkgs)
     clippy
+    clippy-no-defaults
     fmt
     audit
     benchmark

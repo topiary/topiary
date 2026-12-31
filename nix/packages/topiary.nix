@@ -107,6 +107,19 @@ let
     }
   );
 
+  # Check core without default features so that minimal consumers (e.g.,
+  # WASM) are covered (see #1355)
+  clippy-no-defaults = craneLib'.cargoClippy (
+    commonArgs
+    // {
+      inherit cargoArtifacts;
+
+      pname = "topiary-core-no-defaults";
+      cargoExtraArgs = "-p topiary-core --no-default-features --locked";
+      cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+    }
+  );
+
   fmt = craneLib'.cargoFmt commonArgs;
 
   audit = craneLib'.cargoAudit (
@@ -334,6 +347,7 @@ in
   inherit
     # passthru
     clippy
+    clippy-no-defaults
     fmt
     audit
     benchmark
