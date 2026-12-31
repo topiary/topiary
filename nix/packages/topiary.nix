@@ -28,6 +28,13 @@ let
     }
   );
 
+  craneLibWasm = craneLib'.overrideToolchain (
+    p:
+    p.rust-bin.stable."1.98.1".default.override {
+      targets = [ "wasm32-unknown-unknown" ];
+    }
+  );
+
   commonArgs = {
     pname = "topiary";
 
@@ -66,11 +73,25 @@ let
     ];
   };
 
+  wasmArgs = commonArgs // {
+    pname = "topiary-core-wasm";
+
+    CARGO_BUILD_TARGET = "wasm32-unknown-unknown";
+    CC_wasm32_unknown_unknown = "${pkgs.llvmPackages.clang-unwrapped}/bin/clang";
+    AR_wasm32_unknown_unknown = "${pkgs.llvmPackages.bintools-unwrapped}/bin/llvm-ar";
+
+    cargoExtraArgs = "-p topiary-core --locked";
+
+    doCheck = false;
+  };
+
   prepareTopiaryDefaultConfiguration = ''
     cp ${prefetchLanguagesNickelFile ../../topiary-config/languages.ncl} topiary-config/languages.ncl
   '';
 
   cargoArtifacts = craneLib'.buildDepsOnly commonArgs;
+
+  wasmCargoArtifacts = craneLibWasm.buildDepsOnly wasmArgs;
 
   workspace-tests = craneLib'.cargoNextest (
     commonArgs
@@ -173,6 +194,8 @@ let
       inherit prepareTopiaryDefaultConfiguration;
     }
   );
+
+  topiary-core-wasm = craneLibWasm.cargoBuild (wasmArgs // { cargoArtifacts = wasmCargoArtifacts; });
 
   topiary-cli = makeOverridable (
     {
@@ -355,6 +378,7 @@ in
     workspace-doctests
     client-app
     topiary-core
+    topiary-core-wasm
     topiary-cli
     topiary-docker
     topiary-queries

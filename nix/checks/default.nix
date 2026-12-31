@@ -21,6 +21,7 @@ in
     workspace-tests
     workspace-doctests
     topiary-cli
+    topiary-core-wasm
     ;
 
   # Check that the `lib.gitHook` output builds/evaluates correctly. `deepSeq e1
