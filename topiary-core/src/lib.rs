@@ -520,7 +520,7 @@ fn splice_formatted_injections(
             continue;
         };
 
-        let range = trim_trailing_indentation(&span);
+        let range = span.trim_trailing_indentation();
 
         atoms.push(Atom::Literal(input_content[cursor..range.start].to_owned()));
 
@@ -562,22 +562,6 @@ fn splice_formatted_injections(
 
     atoms.push(Atom::Literal(input_content[cursor..].to_owned()));
     pretty::render(&atoms, "")
-}
-
-// narrow `span`'s byte range so it stops at its last line break.
-fn trim_trailing_indentation(span: &InjectionSpan) -> std::ops::Range<usize> {
-    let mut range = span.byte_range.clone();
-
-    if span.indent_width.is_some()
-        && let Some(last_break) = span.content.rfind('\n')
-        && span.content[last_break + 1..]
-            .trim_start_matches([' ', '\t'])
-            .is_empty()
-    {
-        range.end = range.start + last_break + 1;
-    }
-
-    range
 }
 
 /// Resolves a language string from an injection (e.g. "rust" in ```rust) into a `Language`

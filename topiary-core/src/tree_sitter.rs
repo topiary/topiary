@@ -169,6 +169,24 @@ pub struct InjectionSpan<'a> {
     pub position: Position,
 }
 
+impl InjectionSpan<'_> {
+    /// Narrow the span's byte range so it stops at its last line break.
+    pub(crate) fn trim_trailing_indentation(&self) -> std::ops::Range<usize> {
+        let mut range = self.byte_range.clone();
+
+        if self.indent_width.is_some()
+            && let Some(last_break) = self.content.rfind('\n')
+            && self.content[last_break + 1..]
+                .trim_start_matches([' ', '\t'])
+                .is_empty()
+        {
+            range.end = range.start + last_break + 1;
+        }
+
+        range
+    }
+}
+
 /// Run an [`InjectionQuery`] against a parsed `tree`, returning every
 /// `@injection.content` capture paired with the language declared by its
 /// pattern's `#set! injection.language` property.

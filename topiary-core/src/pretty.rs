@@ -401,8 +401,6 @@ mod tests {
 
     #[test]
     fn test_anchored_accounts_for_the_current_column() {
-        // The preceding literal already emits part of the host indentation, so
-        // only the remainder is padded.
         let content = "[ 1, 2 ]
 ";
         let expected = "    [ 1, 2 ]
