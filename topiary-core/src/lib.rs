@@ -568,14 +568,7 @@ fn splice_formatted_injections(
     pretty::render(&atoms, "")
 }
 
-/// Narrow `span`'s byte range so it stops at its last line break.
-///
-/// A content node can run into the indentation of the closing delimiter that
-/// follows it (ex: markdown's `block_continuation`). Those bytes are handed
-/// back to the host text, which emits them verbatim, rather than being passed
-/// to the injected formatter, which would strip them.
-///
-/// Spans that do not opt into `@injection.preserve_indent` are left alone.
+// narrow `span`'s byte range so it stops at its last line break.
 fn trim_trailing_indentation(span: &InjectionSpan) -> std::ops::Range<usize> {
     let mut range = span.byte_range.clone();
 
@@ -691,6 +684,7 @@ fn idempotence_check(
 mod tests {
     use std::sync::Arc;
 
+    use indoc::indoc;
     use test_log::test;
 
     use crate::{
@@ -729,10 +723,10 @@ mod tests {
     fn unstable_ocaml_language() -> Language {
         language(
             "ocaml",
-            r#"
-((value_name) @append_delimiter
- (#delimiter! "x"))
-"#,
+            indoc! { r#"
+                ((value_name) @append_delimiter
+                 (#delimiter! "x"))
+            "# },
             None,
         )
     }
@@ -825,10 +819,11 @@ mod tests {
         // `@keep_whitespace` on a host leaf disables the renderer's default
         // trailing-newline trim. `code_fence_content`'s node text ends in the
         // line break that precedes the closing fence.
-        let input = r#"```json
-[1,2]
-```
-"#;
+        let input = indoc! {"
+            ```json
+            [1,2]
+            ```
+        "};
         let run = |query: &str| {
             let language = language("markdown", query, None);
             let mut output = Vec::new();
@@ -849,24 +844,27 @@ mod tests {
 
         // Default: the leaf's trailing newline is trimmed.
         pretty_assert_eq(
-            r#"```json[1,2]```
-"#,
+            indoc! {"
+                ```json[1,2]```
+            "},
             &run("(code_fence_content) @leaf"),
         );
         // `@keep_whitespace` keeps it.
         pretty_assert_eq(
-            r#"```json[1,2]
-```
-"#,
+            indoc! {"
+                ```json[1,2]
+                ```
+            "},
             &run("(code_fence_content) @leaf @keep_whitespace"),
         );
     }
 
     #[test]
     fn collect_injections_returns_content_span() {
-        let input = r#"rule token = parse
-  | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
-"#;
+        let input = indoc! { r#"
+            rule token = parse
+              | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
+        "# };
         let language = ocamllex_language();
         let tree = parse(input, &language.grammar, false).unwrap();
         let spans = language.collect_injections(&tree, input);
@@ -881,16 +879,17 @@ mod tests {
 
     #[test]
     fn collect_injections_skips_pattern_without_content_capture() {
-        let input = r#"rule token = parse
-  | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
-"#;
+        let input = indoc! { r#"
+            rule token = parse
+              | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
+        "# };
         let mut language = ocamllex_language();
         language.injection_query = Some(
             InjectionQuery::new(
                 &language.grammar,
-                r#"
-(ocaml) @injection.language
-"#,
+                indoc! {"
+                    (ocaml) @injection.language
+                "},
             )
             .unwrap(),
         );
@@ -910,58 +909,56 @@ mod tests {
             splice_formatted_injections(input, spans, json_injection_resolver(), false).unwrap()
         };
 
-        let fenced = r#"```json
-[ true, false ]
-```
-"#;
+        let fenced = indoc! {"
+            ```json
+            [ true, false ]
+            ```
+        "};
 
         // `@injection.preserve_indent` keeps one trailing newline: the closing fence gets
         // its own line regardless of input layout.
         pretty_assert_eq(
-            &splice_fn(
-                r#"```json
-[true, false]```
-"#,
-            ),
+            &splice_fn(indoc! {"
+                ```json
+                [true, false]```
+            "}),
             fenced,
         );
         pretty_assert_eq(
-            &splice_fn(
-                r#"```json
-[true, false]
-```
-"#,
-            ),
+            &splice_fn(indoc! {"
+                ```json
+                [true, false]
+                ```
+            "}),
             fenced,
         );
-        // Extra trailing newlines are not duplicated.
+        // extra trailing newlines are not duplicated.
         pretty_assert_eq(
-            &splice_fn(
-                r#"```json
-[true, false]
+            &splice_fn(indoc! {"
+                ```json
+                [true, false]
 
-```
-"#,
-            ),
+                ```
+            "}),
             fenced,
         );
 
         // indented content keeps its indentation, closing fence included
         pretty_assert_eq(
-            &splice_fn(
-                r#"1. Step:
+            &splice_fn(indoc! {"
+                1. Step:
 
-    ```json
-    [1,2]
-    ```
-"#,
-            ),
-            r#"1. Step:
+                    ```json
+                    [1,2]
+                    ```
+            "}),
+            indoc! {"
+                1. Step:
 
-    ```json
-    [ 1, 2 ]
-    ```
-"#,
+                    ```json
+                    [ 1, 2 ]
+                    ```
+            "},
         );
     }
 
@@ -969,28 +966,27 @@ mod tests {
     fn preserve_indent_agrees_across_pipelines() {
         use crate::SkipStage;
 
-        // Both pipelines re-anchor the injected content with
-        // `MultiLineIndent::Anchored`, so an indented code block must come out
-        // the same whether the host is formatted or spliced into.
-        let input = r#"# t
+        let input = indoc! { r#"
+            # t
 
-  ```json
-  {"a":1,
-  "b":[1,2,3],
+              ```json
+              {"a":1,
+              "b":[1,2,3],
 
-  "c":2}
-  ```
-"#;
-        let expected = r#"# t
+              "c":2}
+              ```
+        "# };
+        let expected = indoc! { r#"
+            # t
 
-  ```json
-  {
-    "a": 1,
-    "b": [ 1, 2, 3 ],
-    "c": 2
-  }
-  ```
-"#;
+              ```json
+              {
+                "a": 1,
+                "b": [ 1, 2, 3 ],
+                "c": 2
+              }
+              ```
+        "# };
         let language = markdown_language();
 
         let run = |skip_stage| {
@@ -1017,10 +1013,11 @@ mod tests {
     #[test]
     fn collect_injections_captures_preserve_indent() {
         let language = markdown_language();
-        let input = r#"```json
-[true, false]
-```
-"#;
+        let input = indoc! {"
+            ```json
+            [true, false]
+            ```
+        "};
         let tree = parse(input, &language.grammar, false).unwrap();
         let spans = language.collect_injections(&tree, input);
 
@@ -1036,21 +1033,22 @@ mod tests {
         language.injection_query = Some(
             InjectionQuery::new(
                 &language.grammar,
-                r#"
-(fenced_code_block
-  (info_string
-    (language) @injection.language
-  )
-  (code_fence_content) @injection.content @keep_whitespace
-)
-"#,
+                indoc! {"
+                    (fenced_code_block
+                      (info_string
+                        (language) @injection.language
+                      )
+                      (code_fence_content) @injection.content @keep_whitespace
+                    )
+                "},
             )
             .unwrap(),
         );
-        let input = r#"```json
-[true, false]
-```
-"#;
+        let input = indoc! {"
+            ```json
+            [true, false]
+            ```
+        "};
         let tree = parse(input, &language.grammar, false).unwrap();
         let spans = language.collect_injections(&tree, input);
 
@@ -1060,9 +1058,10 @@ mod tests {
 
     #[test]
     fn unresolved_injection_skips_formatting() {
-        let input = r#"rule token = parse
-  | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
-"#;
+        let input = indoc! { r#"
+            rule token = parse
+              | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
+        "# };
         let language = ocamllex_language();
         let mut output = Vec::new();
 
@@ -1083,9 +1082,10 @@ mod tests {
 
     #[test]
     fn resolver_error_fails_formatting() {
-        let input = r#"rule token = parse
-  | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
-"#;
+        let input = indoc! { r#"
+            rule token = parse
+              | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
+        "# };
         let language = ocamllex_language();
         let mut output = Vec::new();
 
@@ -1117,9 +1117,10 @@ mod tests {
 
     #[test]
     fn resolved_injection_rewrites_forced_leaf() {
-        let input = r#"rule token = parse
-  | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
-"#;
+        let input = indoc! { r#"
+            rule token = parse
+              | "x" { let values=[1;2;3] in List.map (fun x->x+1) values }
+        "# };
         let language = ocamllex_language();
         let inner_language: Arc<Language> = Arc::new(ocaml_language());
         let mut output = Vec::new();
@@ -1139,8 +1140,9 @@ mod tests {
 
         let formatted = String::from_utf8(output).unwrap();
         pretty_assert_eq(
-            r#"rule token = parse
-  | "x" { let values = [1; 2; 3] in List.map (fun x -> x + 1) values }"#,
+            indoc! { r#"
+                rule token = parse
+                  | "x" { let values = [1; 2; 3] in List.map (fun x -> x + 1) values }"# },
             formatted.trim_end(),
         );
     }
@@ -1153,33 +1155,33 @@ mod tests {
         let language = language(
             "markdown",
             topiary_queries::markdown(),
-            Some(
-                r#"
-(fenced_code_block
-  (info_string
-    (language) @injection.language
-  )
-  (code_fence_content) @injection.content
-)
-"#,
-            ),
+            Some(indoc! {"
+                (fenced_code_block
+                  (info_string
+                    (language) @injection.language
+                  )
+                  (code_fence_content) @injection.content
+                )
+            "}),
         );
-        let input = r#"# t
+        let input = indoc! { r#"
+            # t
 
-  ```json
-  {"a":1,
-  "b":2}
-  ```
-"#;
-        let expected = r#"# t
+              ```json
+              {"a":1,
+              "b":2}
+              ```
+        "# };
+        let expected = indoc! { r#"
+            # t
 
-  ```json
-{
-  "a": 1,
-  "b": 2
-}
-  ```
-"#;
+              ```json
+            {
+              "a": 1,
+              "b": 2
+            }
+              ```
+        "# };
         let mut output = Vec::new();
 
         formatter_str(
@@ -1200,9 +1202,10 @@ mod tests {
 
     #[test]
     fn invalid_injected_source_fails_formatting() {
-        let input = r#"rule token = parse
-  | "x" { let x = }
-"#;
+        let input = indoc! { r#"
+            rule token = parse
+              | "x" { let x = }
+        "# };
         let language = ocamllex_language();
         let inner_language: Arc<Language> = Arc::new(ocaml_language());
         let mut output = Vec::new();
@@ -1226,9 +1229,10 @@ mod tests {
 
     #[test]
     fn non_idempotent_injection_fails_outer_idempotence() {
-        let input = r#"rule token = parse
-  | "x" { value }
-"#;
+        let input = indoc! { r#"
+            rule token = parse
+              | "x" { value }
+        "# };
         let language = ocamllex_language();
         let inner_language: Arc<Language> = Arc::new(unstable_ocaml_language());
         let mut output = Vec::new();
@@ -1250,21 +1254,23 @@ mod tests {
         );
     }
 
-    const RUST_INJECTIONS_INPUT: &str = r#"const JSON2: Value
-= json!([
-    "foo",
-"bar",
-]);
-"#;
+    const RUST_INJECTIONS_INPUT: &str = indoc! { r#"
+        const JSON2: Value
+        = json!([
+            "foo",
+        "bar",
+        ]);
+    "# };
     #[test]
     fn skip_host_formats_json() {
         use crate::SkipStage;
 
-        let skip_host_expected: &str = r#"const JSON2: Value
-= json!([
-  "foo",
-  "bar",
-]);"#;
+        let skip_host_expected: &str = indoc! { r#"
+            const JSON2: Value
+            = json!([
+              "foo",
+              "bar",
+            ]);"# };
         let rust_lang = rust_language();
         let mut output = Vec::new();
 
@@ -1291,9 +1297,10 @@ mod tests {
 
         // NOTE: skipping injections will still format the JSON
         // because the (macro_invocation) token will be matched in the rust formatting query
-        let skip_injections_expected: &str = r#"const JSON2: Value = json!(["foo",
-"bar",
-]);"#;
+        let skip_injections_expected: &str = indoc! { r#"
+            const JSON2: Value = json!(["foo",
+            "bar",
+            ]);"# };
         let rust_lang = rust_language();
         let mut output = Vec::new();
 
@@ -1318,12 +1325,13 @@ mod tests {
     fn missing_host_query_ok() {
         use crate::SkipStage;
 
-        let input = r#"# Title
+        let input = indoc! {"
+            # Title
 
-```json
-[1,2]
-```
-"#;
+            ```json
+            [1,2]
+            ```
+        "};
         let mut language = markdown_language();
         language.formatting_query = None;
 
@@ -1348,12 +1356,13 @@ mod tests {
 
     #[test]
     fn missing_host_query_err() {
-        let input = r#"# Title
+        let input = indoc! {"
+            # Title
 
-```json
-[1,2]
-```
-"#;
+            ```json
+            [1,2]
+            ```
+        "};
         let mut language = markdown_language();
         language.formatting_query = None;
 
@@ -1378,10 +1387,11 @@ mod tests {
     }
     #[test]
     fn skip_none_formats_all() {
-        let skip_none_expected: &str = r#"const JSON2: Value = json!([
-  "foo",
-  "bar",
-]);"#;
+        let skip_none_expected: &str = indoc! { r#"
+            const JSON2: Value = json!([
+              "foo",
+              "bar",
+            ]);"# };
         let rust_lang = rust_language();
         let mut output = Vec::new();
 

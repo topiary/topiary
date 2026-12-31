@@ -67,7 +67,7 @@ Without it, the inner formatter's column-zero output is placed flush at the host
 column and its trailing whitespace is trimmed, so the closing delimiter is left
 glued to the last line of code.
 
-```scheme
+```tsq
 (fenced_code_block
   (info_string
     (language) @injection.language

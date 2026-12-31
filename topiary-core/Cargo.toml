@@ -30,6 +30,7 @@ tree-sitter = { workspace = true }
 rayon = { workspace = true }
 thiserror = { workspace = true }
 rootcause = { workspace = true }
+indoc = "2.0.9"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 topiary-web-tree-sitter-sys.workspace = true

@@ -26,7 +26,9 @@ struct NodesWithLinebreaks {
     after: HashSet<usize>,
 }
 
-/// Mutable fields of an [`Atom::Leaf`], handed to a leaf-mutating closure.
+/// Mutable references to the three boolean "flag" fields of an [`Atom::Leaf`],
+/// exposed together so leaf-flag directives can flip a single flag without
+/// repeating the leaf-id search loop.
 struct LeafFlagsMut<'a> {
     content: &'a mut String,
     original_position: &'a mut Position,
@@ -126,10 +128,8 @@ impl AtomCollection {
         Ok(atoms)
     }
 
-    /// Splice formatted inner-language text into the [`Atom::Leaf`] with
-    /// tree-sitter `id` `node_id`. When `preserve_indent` is set, it carries the
-    /// host column the content is re-anchored to (see
-    /// `@injection.preserve_indent`). Returns whether a matching leaf was found.
+    /// Splice formatted inner-language text into the [`Atom::Leaf`] with tree-sitter `id` `node_id`.
+    // Returns whether a matching leaf was found.
     pub fn rewrite_injected_leaf_content(
         &mut self,
         node_id: usize,
@@ -137,13 +137,12 @@ impl AtomCollection {
         preserve_indent: Option<usize>,
     ) -> FormatterResult<bool> {
         self.mutate_leaf_flags(node_id, |flags| {
-            // `@injection.preserve_indent` re-anchors the inner formatter's
-            // column-zero output to the host indentation.
+            // anchor the inner formatter's column-zero to the host indentation
             if let Some(column) = preserve_indent {
                 *flags.multi_line_indent = MultiLineIndent::Anchored(column);
             }
             *flags.content = mem::take(&mut new_content);
-            // Injected formatters emit column-zero text; render from column 1.
+            // injected formatters emit column-zero text; start from column 1.
             flags.original_position.column = 1;
             Ok(())
         })

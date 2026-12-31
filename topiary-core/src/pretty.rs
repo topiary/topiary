@@ -134,15 +134,15 @@ fn current_column(s: &str) -> usize {
     s.chars().rev().take_while(|c| *c != '\n').count()
 }
 
-/// Shift every line of `s` but the first by `columns`, indenting when positive
+// Shift every line of `content` but the first by `offest`, indenting when positive
 /// and dedenting when negative. Blank lines are left alone.
 ///
 /// This assumes spaces are used for indenting.
-fn reindent(s: &str, columns: i32) -> String {
-    match columns {
-        ..0 => try_removing_spaces_after_newlines(s, -columns),
-        0 => s.to_owned(),
-        1.. => add_spaces_after_newlines(s, columns),
+fn reindent(content: &str, offset: i32) -> String {
+    match offset {
+        ..0 => try_removing_spaces_after_newlines(content, -offset),
+        0 => content.to_owned(),
+        1.. => add_spaces_after_newlines(content, offset),
     }
 }
 
@@ -364,6 +364,8 @@ fn render_multi_line_string(
 
 #[cfg(test)]
 mod tests {
+    use indoc::indoc;
+
     use super::*;
 
     fn start_position() -> Position {
@@ -386,10 +388,13 @@ mod tests {
     fn test_anchored_pads_first_line_and_shifts_the_rest() {
         // Column-zero content rendered at the start of a line: every line,
         // including the first, is padded out to the anchor column.
-        let content = r#"{
-  "a": 1
-}
-"#;
+        let content = indoc! { r#"
+            {
+              "a": 1
+            }
+        "# };
+        // Not `indoc!`: the leading indentation here is the assertion's subject,
+        // and `indoc!` would strip it.
         let expected = r#"  {
     "a": 1
   }
@@ -419,9 +424,12 @@ mod tests {
 
     #[test]
     fn test_anchored_leaves_blank_lines_alone() {
-        let content = "a
+        let content = indoc! {"
+            a
 
-b";
+            b"};
+        // Not `indoc!`: the leading indentation here is the assertion's subject,
+        // and `indoc!` would strip it.
         let expected = "  a
 
   b";

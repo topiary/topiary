@@ -162,11 +162,7 @@ pub struct InjectionSpan<'a> {
     /// touching root language content.
     /// See [`crate::splice_formatted_injections`] for more details.
     pub byte_range: std::ops::Range<usize>,
-    /// Set when the pattern captures `@injection.preserve_indent`: the 0-based
-    /// host column at which the content's first line begins. The injected
-    /// content is re-anchored to this column
-    /// ([`MultiLineIndent::Anchored`](crate::multi_line_indent::MultiLineIndent::Anchored))
-    /// and its trailing newline is kept.
+    /// `@injection.preserve_indent`: the 0-based host column at which the content's first line begins.
     pub preserve_indent: Option<usize>,
     /// Start position of the captured content node.
     pub position: Position,
