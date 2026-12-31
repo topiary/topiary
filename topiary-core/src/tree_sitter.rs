@@ -513,6 +513,7 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
     let mut pattern_positions: Vec<Option<Position>> = Vec::new();
 
     // Only reallocate if we are actually going to use the vec
+    #[cfg(feature = "log")]
     if log::log_enabled!(log::Level::Debug) {
         pattern_positions.resize(query.query.pattern_count(), None);
     }
