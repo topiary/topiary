@@ -477,11 +477,7 @@ fn rewrite_injected_leaves(
             .trim_end_matches('\n')
             .to_owned();
 
-        if !atoms.rewrite_injected_leaf_content(
-            span.node_id,
-            formatted_inner,
-            span.preserve_indent,
-        )? {
+        if !atoms.rewrite_injected_leaf_content(span.node_id, formatted_inner, span.indent_width)? {
             return Err(report!(FormatterError::Internal(format!(
                 "Could not find leaf for injected {} span",
                 span.language
@@ -543,7 +539,7 @@ fn splice_formatted_injections(
 
         // `@injection.preserve_indent` re-anchors the injected content to the
         // host line's indentation and keeps trailing whitespace.
-        let (multi_line_indent, keep_whitespace) = match span.preserve_indent {
+        let (multi_line_indent, keep_whitespace) = match span.indent_width {
             Some(column) => (MultiLineIndent::Anchored(column), true),
             None => (MultiLineIndent::None, false),
         };
@@ -572,7 +568,7 @@ fn splice_formatted_injections(
 fn trim_trailing_indentation(span: &InjectionSpan) -> std::ops::Range<usize> {
     let mut range = span.byte_range.clone();
 
-    if span.preserve_indent.is_some()
+    if span.indent_width.is_some()
         && let Some(last_break) = span.content.rfind('\n')
         && span.content[last_break + 1..]
             .trim_start_matches([' ', '\t'])
@@ -1022,7 +1018,7 @@ mod tests {
         let spans = language.collect_injections(&tree, input);
 
         assert_eq!(spans.len(), 1);
-        assert_eq!(spans[0].preserve_indent, Some(0));
+        assert_eq!(spans[0].indent_width, Some(0));
     }
 
     #[test]
@@ -1053,7 +1049,7 @@ mod tests {
         let spans = language.collect_injections(&tree, input);
 
         assert_eq!(spans.len(), 1);
-        assert_eq!(spans[0].preserve_indent, None);
+        assert_eq!(spans[0].indent_width, None);
     }
 
     #[test]

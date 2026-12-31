@@ -88,6 +88,8 @@ topiary-tree-sitter-facade = { version = "0.8.0", path = "./topiary-tree-sitter-
 topiary-web-tree-sitter-sys = { version = "0.8.0", path = "./topiary-web-tree-sitter-sys" }
 similar = "3.2"
 rootcause-backtrace = "0.13.0"
+indoc = "2.0.9"
+shellexpand = "3.1.2"
 
 [profile.dev.package.lalrpop]
 opt-level = 3

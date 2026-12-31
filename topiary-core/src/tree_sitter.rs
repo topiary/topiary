@@ -162,8 +162,9 @@ pub struct InjectionSpan<'a> {
     /// touching root language content.
     /// See [`crate::splice_formatted_injections`] for more details.
     pub byte_range: std::ops::Range<usize>,
-    /// `@injection.preserve_indent`: the 0-based host column at which the content's first line begins.
-    pub preserve_indent: Option<usize>,
+    /// The indentation width, in columns, that the injected content
+    /// is re-anchored to.
+    pub indent_width: Option<usize>,
     /// Start position of the captured content node.
     pub position: Position,
 }
@@ -271,11 +272,11 @@ pub fn collect_injections<'a>(
                 language: language_name.clone(),
                 node_id: node.id(),
                 byte_range,
-                // A content node can begin partway through its line's
-                // indentation (ex: markdown's `block_continuation` eats the
-                // list marker's width), so the anchor is the node's own column
-                // plus whatever indentation its text starts with.
-                preserve_indent: preserve_indent_nodes
+                // A content node can begin partway through its line's indentation,
+                // so the anchor is the node's own column plus whatever indentation its text starts with.
+                //
+                // Ex: markdown's `block_continuation` eats the list marker's width
+                indent_width: preserve_indent_nodes
                     .contains(&node.id())
                     .then(|| position.column as usize - 1 + indent_width(content)),
                 position,

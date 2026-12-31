@@ -385,15 +385,12 @@ mod tests {
 
     #[test]
     fn test_anchored_pads_first_line_and_shifts_the_rest() {
-        // Column-zero content rendered at the start of a line: every line,
-        // including the first, is padded out to the anchor column.
         let content = indoc! { r#"
             {
               "a": 1
             }
         "# };
-        // Not `indoc!`: the leading indentation here is the assertion's subject,
-        // and `indoc!` would strip it.
+        // NOTE: `indoc!` will strip leading indentation
         let expected = r#"  {
     "a": 1
   }
@@ -427,8 +424,7 @@ mod tests {
             a
 
             b"};
-        // Not `indoc!`: the leading indentation here is the assertion's subject,
-        // and `indoc!` would strip it.
+        // NOTE: `indoc!` will strip leading indentation
         let expected = "  a
 
   b";
