@@ -1,4 +1,5 @@
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use indoc::formatdoc;
 use std::{io, sync::Arc};
 use topiary_config::Configuration;
 use topiary_core::{
@@ -39,15 +40,16 @@ fn input_with_actions(count: usize) -> String {
         .collect::<Vec<_>>()
         .join("\n");
 
-    format!(
-        r#"{{
-  type token = Value of int list | Eof
-}}
+    formatdoc!(
+        r#"
+        {{
+          type token = Value of int list | Eof
+        }}
 
-rule token = parse
-{actions}
-  | eof {{ Eof }}
-"#
+        rule token = parse
+        {actions}
+          | eof {{ Eof }}
+        "#
     )
 }
 
