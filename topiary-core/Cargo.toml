@@ -14,29 +14,29 @@ license.workspace = true
 
 [features]
 default = [ "log" ]
-log = [ "dep:log" ]
+log = [ "dep:log", "dep:pretty_assertions" ]
+test-utils = [ "dep:prettydiff" ]
 
 [dependencies]
 log = { workspace = true, optional = true }
-miette = { workspace = true }
-pretty_assertions = { workspace = true }
-prettydiff = { workspace = true }
+miette.workspace = true
+pretty_assertions = { workspace = true, optional = true }
+prettydiff = { workspace = true, optional = true }
+rayon.workspace = true
+rootcause.workspace = true
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
-streaming-iterator = { workspace = true }
-tokio = { workspace = true, features = ["macros", "rt"] }
-topiary-tree-sitter-facade = { workspace = true }
-tree-sitter = { workspace = true }
-rayon = { workspace = true }
-thiserror = { workspace = true }
-rootcause = { workspace = true }
+serde_json.workspace = true
+streaming-iterator.workspace = true
+topiary-tree-sitter-facade.workspace = true
+tree-sitter.workspace = true
 
 [dev-dependencies]
-log = { workspace = true }
 criterion = { workspace = true, features = ["async_futures"] }
-env_logger = { workspace = true }
-test-log = { workspace = true }
-tokio-test = { workspace = true }
+env_logger.workspace = true
+log.workspace = true
+prettydiff.workspace = true
+test-log.workspace = true
+tokio-test.workspace = true
 topiary-config = { workspace = true, features = ["json", "markdown", "nickel", "ocaml", "ocamllex", "rust"] }
 topiary-queries = { workspace = true, features = ["json", "markdown", "nickel", "ocaml", "ocamllex", "rust"] }
 

@@ -28,6 +28,19 @@ let
     }
   );
 
+  # NOTE For WASIp3 support, we need Rust 1.100 or later. As of writing,
+  # this isn't in nixpkgs so we override from rust-overlay.
+  craneLibWasm = craneLib'.overrideToolchain (
+    p:
+    p.rust-bin.stable."1.100.1".default.override {
+      targets = [
+        "wasm32-unknown-unknown"
+        "wasm32-wasip2"
+        "wasm32-wasip3"
+      ];
+    }
+  );
+
   commonArgs = {
     pname = "topiary";
 
@@ -66,11 +79,41 @@ let
     ];
   };
 
+  wasmArgs =
+    target:
+    let
+      t = builtins.replaceStrings [ "-" ] [ "_" ] "wasm32-${target}";
+    in
+    commonArgs
+    // {
+      pname = "topiary-core-wasm32-${target}";
+
+      CARGO_BUILD_TARGET = "wasm32-${target}";
+
+      # We need LLVM 23 for wasm32-wasip3 support
+      "CC_${t}" = "${pkgs.llvmPackages_23.clang-unwrapped}/bin/clang";
+      "AR_${t}" = "${pkgs.llvmPackages_23.bintools-unwrapped}/bin/llvm-ar";
+
+      cargoExtraArgs = "-p topiary-core --locked";
+
+      doCheck = false;
+    }
+    // pkgs.lib.optionalAttrs (pkgs.lib.hasPrefix "wasi" target) {
+      # The wasip1 headers work fine for both wasip2 and wasip3
+      "CFLAGS_${t}" = "-isystem ${pkgs.pkgsCross.wasi32.wasilibc.dev}/include/wasm32-wasip1";
+    };
+
   prepareTopiaryDefaultConfiguration = ''
     cp ${prefetchLanguagesNickelFile ../../topiary-config/languages.ncl} topiary-config/languages.ncl
   '';
 
   cargoArtifacts = craneLib'.buildDepsOnly commonArgs;
+
+  wasmCargoArtifacts = target: craneLibWasm.buildDepsOnly (wasmArgs target);
+
+  wasmCore =
+    target:
+    craneLibWasm.cargoBuild (wasmArgs target // { cargoArtifacts = wasmCargoArtifacts target; });
 
   workspace-tests = craneLib'.cargoNextest (
     commonArgs
@@ -103,6 +146,19 @@ let
       inherit cargoArtifacts;
 
       cargoExtraArgs = "--workspace --all-features --locked";
+      cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+    }
+  );
+
+  # Check core without default features so that minimal consumers (e.g.,
+  # WASM) are covered (see #1355)
+  clippy-no-defaults = craneLib'.cargoClippy (
+    commonArgs
+    // {
+      inherit cargoArtifacts;
+
+      pname = "topiary-core-no-defaults";
+      cargoExtraArgs = "-p topiary-core --no-default-features --locked";
       cargoClippyExtraArgs = "--all-targets -- --deny warnings";
     }
   );
@@ -160,6 +216,10 @@ let
       inherit prepareTopiaryDefaultConfiguration;
     }
   );
+
+  topiary-core-wasm = wasmCore "unknown-unknown";
+  topiary-core-wasip2 = wasmCore "wasip2";
+  topiary-core-wasip3 = wasmCore "wasip3";
 
   topiary-cli = makeOverridable (
     {
@@ -334,6 +394,7 @@ in
   inherit
     # passthru
     clippy
+    clippy-no-defaults
     fmt
     audit
     benchmark
@@ -341,6 +402,9 @@ in
     workspace-doctests
     client-app
     topiary-core
+    topiary-core-wasm
+    topiary-core-wasip2
+    topiary-core-wasip3
     topiary-cli
     topiary-docker
     topiary-queries

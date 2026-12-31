@@ -52,6 +52,7 @@ shellexpand = "3.1.2"
 assert_cmd = { workspace = true }
 pastey = { workspace = true }
 predicates = { workspace = true }
+topiary-core = { workspace = true, features = ["test-utils"] }
 
 [features]
 default = [

@@ -14,12 +14,16 @@ in
 {
   inherit (topiaryPkgs)
     clippy
+    clippy-no-defaults
     fmt
     audit
     benchmark
     workspace-tests
     workspace-doctests
     topiary-cli
+    topiary-core-wasm
+    topiary-core-wasip2
+    topiary-core-wasip3
     ;
 
   # Check that the `lib.gitHook` output builds/evaluates correctly. `deepSeq e1

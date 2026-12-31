@@ -646,9 +646,12 @@ impl AtomCollection {
     /// * `source` - The full source code as a byte slice.
     /// * `level` - The depth of the current node in the CST tree.
     ///
+    /// Note that, without logging, `level` only feeds the recursion.
+    ///
     /// # Errors
     ///
     /// This function returns an error if it fails to convert the source code belonging to the node to UTF-8.
+    #[cfg_attr(not(feature = "log"), allow(clippy::only_used_in_recursion))]
     fn collect_leaves_inner(
         &mut self,
         node: &Node,

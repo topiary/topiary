@@ -45,7 +45,6 @@ criterion = "0.8"
 directories = "6.0"
 env_logger = "0.11"
 gix = { version = "0.88.0", features = ["blocking-http-transport-reqwest-rust-tls"] }
-js-sys = "0.3"
 libloading = "0.9.0"
 log = "0.4"
 miette = "7.6.0"
@@ -63,13 +62,10 @@ streaming-iterator = "0.1.9"
 tabled = { version = "0.22.0", default-features = false, features = ["std"] }
 tempfile = "3.27"
 test-log = "0.2"
-thiserror = "2.0.21"
 tokio = "1.53"
 tokio-test = "0.4"
 toml = "1.1"
 tree-sitter-language = "0.1"
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
 wasm-bindgen-test = "0.3"
 
 # NOTE Keep these versions aligned

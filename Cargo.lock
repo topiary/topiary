@@ -4609,8 +4609,6 @@ dependencies = [
  "serde_json",
  "streaming-iterator",
  "test-log",
- "thiserror",
- "tokio",
  "tokio-test",
  "topiary-config",
  "topiary-queries",

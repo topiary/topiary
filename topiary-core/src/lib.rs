@@ -37,6 +37,7 @@ mod tree_sitter;
 mod macros;
 
 #[doc(hidden)]
+#[cfg(any(test, feature = "test-utils"))]
 pub mod test_utils;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
