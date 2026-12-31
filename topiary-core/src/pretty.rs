@@ -4,7 +4,7 @@
 
 #[cfg(feature = "log")]
 use std::cmp::Ordering;
-use std::fmt::Write;
+use std::{borrow::Cow, fmt::Write};
 
 use rootcause::prelude::ResultExt;
 
@@ -82,15 +82,14 @@ pub fn render(atoms: &[Atom], indent: &str) -> FormatterResult<String> {
                         // original_position is 1-based
                         let original_column = original_position.column as i32 - 1;
 
-                        reindent(content, cursor - original_column)
+                        reindent(content, cursor - original_column).into()
                     }
                     MultiLineIndent::Anchored(column) => {
-                        // The content was rendered from column zero by another
-                        // formatter: pad its first line out to the host column,
+                        // pad first line out to the host column,
                         // then shift the remaining lines by the same amount.
-                        let pad = column.saturating_sub(current_column(&buffer));
+                        let pad = " ".repeat(column.saturating_sub(current_column(&buffer)));
 
-                        format!("{}{}", " ".repeat(pad), reindent(content, *column as i32))
+                        format!("{pad}{}", reindent(content, *column as i32))
                     }
                     MultiLineIndent::EnforceIndentation(enforce_indentation) => {
                         render_multi_line_string(
@@ -134,28 +133,28 @@ fn current_column(s: &str) -> usize {
     s.chars().rev().take_while(|c| *c != '\n').count()
 }
 
-// Shift every line of `content` but the first by `offest`, indenting when positive
+// Shift every line of `content` but the first by `offset`, indenting when positive
 /// and dedenting when negative. Blank lines are left alone.
 ///
 /// This assumes spaces are used for indenting.
-fn reindent(content: &str, offset: i32) -> String {
+fn reindent(content: &str, offset: i32) -> Cow<'_, str> {
     match offset {
-        ..0 => try_removing_spaces_after_newlines(content, -offset),
-        0 => content.to_owned(),
-        1.. => add_spaces_after_newlines(content, offset),
+        ..0 => try_removing_spaces_after_newlines(content, -offset).into(),
+        0 => content.into(),
+        1.. => add_spaces_after_newlines(content, offset).into(),
     }
 }
 
-fn add_spaces_after_newlines(s: &str, n: i32) -> String {
+fn add_spaces_after_newlines(content: &str, offset: i32) -> String {
     let mut result = String::new();
 
-    let mut chars = s.chars().peekable();
+    let mut chars = content.chars().peekable();
 
     while let Some(c) = chars.next() {
         result.push(c);
 
         if c == '\n' && !matches!(chars.peek(), Some('\n') | None) {
-            for _ in 0..n {
+            for _ in 0..offset {
                 result.push(' ');
             }
         }
@@ -164,16 +163,16 @@ fn add_spaces_after_newlines(s: &str, n: i32) -> String {
     result
 }
 
-fn try_removing_spaces_after_newlines(s: &str, n: i32) -> String {
+fn try_removing_spaces_after_newlines(content: &str, offset: i32) -> String {
     let mut result = String::new();
 
-    let mut chars = s.chars().peekable();
+    let mut chars = content.chars().peekable();
 
     while let Some(c) = chars.next() {
         result.push(c);
 
         if c == '\n' {
-            for _ in 0..n {
+            for _ in 0..offset {
                 if let Some(' ') = chars.peek() {
                     chars.next();
                 } else {
