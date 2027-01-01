@@ -13,11 +13,6 @@ mod native {
 
     impl<'tree> Node<'tree> {
         #[inline]
-        pub fn byte_range(&self) -> std::ops::Range<usize> {
-            self.inner.byte_range()
-        }
-
-        #[inline]
         pub fn child(&self, i: u32) -> Option<Self> {
             self.inner.child(i).map(Into::into)
         }
@@ -97,48 +92,13 @@ mod native {
         }
 
         #[inline]
-        pub fn has_changes(&self) -> bool {
-            self.inner.has_changes()
-        }
-
-        #[inline]
-        pub fn has_error(&self) -> bool {
-            self.inner.has_error()
-        }
-
-        #[inline]
-        pub fn id(&self) -> usize {
-            self.inner.id()
-        }
-
-        #[inline]
-        pub fn is_error(&self) -> bool {
-            self.inner.is_error()
-        }
-
-        #[inline]
         pub fn is_extra(&self) -> bool {
-            self.inner.is_named()
-        }
-
-        #[inline]
-        pub fn is_missing(&self) -> bool {
-            self.inner.is_missing()
-        }
-
-        #[inline]
-        pub fn is_named(&self) -> bool {
             self.inner.is_named()
         }
 
         #[inline]
         pub fn kind(&self) -> Cow<'_, str> {
             self.inner.kind().into()
-        }
-
-        #[inline]
-        pub fn kind_id(&self) -> u16 {
-            self.inner.kind_id()
         }
 
         #[inline]
@@ -224,19 +184,8 @@ mod native {
         }
 
         #[inline]
-        #[allow(clippy::wrong_self_convention)]
-        pub fn to_sexp(&self) -> Cow<'_, str> {
-            self.inner.to_sexp().into()
-        }
-
-        #[inline]
         pub fn utf8_text<'a>(&self, source: &'a [u8]) -> Result<Cow<'a, str>, std::str::Utf8Error> {
             self.inner.utf8_text(source).map(Into::into)
-        }
-
-        #[inline]
-        pub fn utf16_text<'a>(&self, source: &'a [u16]) -> &'a [u16] {
-            self.inner.utf16_text(source)
         }
 
         #[inline]
@@ -248,6 +197,15 @@ mod native {
     impl std::fmt::Debug for Node<'_> {
         fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
             std::fmt::Debug::fmt(&self.inner, fmt)
+        }
+    }
+
+    impl<'tree> std::ops::Deref for Node<'tree> {
+        type Target = tree_sitter::Node<'tree>;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
         }
     }
 
@@ -330,11 +288,6 @@ mod wasm {
         }
 
         #[inline]
-        pub fn child_count(&self) -> u32 {
-            self.inner.child_count()
-        }
-
-        #[inline]
         pub fn children<'a>(
             &self,
             _cursor: &'a mut TreeCursor<'tree>,
@@ -413,16 +366,6 @@ mod wasm {
         }
 
         #[inline]
-        pub fn has_changes(&self) -> bool {
-            self.inner.has_changes()
-        }
-
-        #[inline]
-        pub fn has_error(&self) -> bool {
-            self.inner.has_error()
-        }
-
-        #[inline]
         pub fn id(&self) -> usize {
             self.inner.id() as usize
         }
@@ -438,16 +381,6 @@ mod wasm {
         }
 
         #[inline]
-        pub fn is_missing(&self) -> bool {
-            self.inner.is_missing()
-        }
-
-        #[inline]
-        pub fn is_named(&self) -> bool {
-            self.inner.is_named()
-        }
-
-        #[inline]
         pub fn kind(&self) -> Cow<str> {
             From::<String>::from(self.inner.type_().into())
         }
@@ -460,11 +393,6 @@ mod wasm {
         #[inline]
         pub fn named_child(&self, i: u32) -> Option<Self> {
             self.inner.named_child(i).map(Into::into)
-        }
-
-        #[inline]
-        pub fn named_child_count(&self) -> u32 {
-            self.inner.named_child_count()
         }
 
         #[inline]
@@ -548,8 +476,8 @@ mod wasm {
         // FIXME: check that this is correct
         #[inline]
         #[allow(clippy::wrong_self_convention)]
-        pub fn to_sexp(&self) -> Cow<str> {
-            From::<String>::from(self.inner.to_string().into())
+        pub fn to_sexp(&self) -> String {
+            self.inner.to_string().into()
         }
 
         // source should not be used in wasm because start_byte is character offset instead of byte offset
@@ -576,6 +504,15 @@ mod wasm {
     impl<'tree> std::fmt::Debug for Node<'tree> {
         fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
             std::fmt::Debug::fmt(&self.inner, fmt)
+        }
+    }
+
+    impl<'tree> std::ops::Deref for Node<'tree> {
+        type Target = SyntaxNode;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
         }
     }
 

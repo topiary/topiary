@@ -10,18 +10,8 @@ mod native {
 
     impl<'a> TreeCursor<'a> {
         #[inline]
-        pub fn field_id(&self) -> Option<std::num::NonZeroU16> {
-            self.inner.field_id()
-        }
-
-        #[inline]
         pub fn field_name(&self) -> Option<Cow<'_, str>> {
             self.inner.field_name().map(Into::into)
-        }
-
-        #[inline]
-        pub fn goto_first_child(&mut self) -> bool {
-            self.inner.goto_first_child()
         }
 
         #[inline]
@@ -33,16 +23,6 @@ mod native {
         }
 
         #[inline]
-        pub fn goto_next_sibling(&mut self) -> bool {
-            self.inner.goto_next_sibling()
-        }
-
-        #[inline]
-        pub fn goto_parent(&mut self) -> bool {
-            self.inner.goto_parent()
-        }
-
-        #[inline]
         pub fn node(&self) -> Node<'a> {
             let inner = self.inner.node();
             Node { inner }
@@ -51,6 +31,22 @@ mod native {
         #[inline]
         pub fn reset(&mut self, node: Node<'a>) {
             self.inner.reset(node.inner);
+        }
+    }
+
+    impl<'a> std::ops::Deref for TreeCursor<'a> {
+        type Target = tree_sitter::TreeCursor<'a>;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
+        }
+    }
+
+    impl std::ops::DerefMut for TreeCursor<'_> {
+        #[inline]
+        fn deref_mut(&mut self) -> &mut Self::Target {
+            &mut self.inner
         }
     }
 

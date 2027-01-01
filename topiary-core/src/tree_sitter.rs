@@ -189,7 +189,7 @@ pub fn collect_injections<'a>(
     while let Some(query_match) = matches.next() {
         let content_captures = query_match
             .captures()
-            .filter(|c| c.name(&capture_names) == "injection.content")
+            .filter(|c| c.name(capture_names) == "injection.content")
             .collect::<Vec<_>>();
 
         if content_captures.is_empty() {
@@ -205,7 +205,7 @@ pub fn collect_injections<'a>(
         let language_name = query
             .query
             .property_settings(query_match.pattern_index())
-            .into_iter()
+            .iter()
             .find_map(|p| {
                 (&*p.key == "injection.language")
                     .then_some(p.value.as_ref())
@@ -215,7 +215,7 @@ pub fn collect_injections<'a>(
             .or_else(|| {
                 query_match
                     .captures()
-                    .find(|c| c.name(&capture_names) == "injection.language")
+                    .find(|c| c.name(capture_names) == "injection.language")
                     .and_then(|c| c.node().utf8_text(source).ok())
                     .map(|s| s.to_string())
             });
@@ -503,14 +503,14 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
 
     // Find the ids of all tree-sitter nodes that were identified as a leaf
     // We want to avoid recursing into them in the collect_leaves function.
-    let mut specified_leaf_nodes: HashSet<usize> = collect_leaf_ids(&matches, &capture_names);
+    let mut specified_leaf_nodes: HashSet<usize> = collect_leaf_ids(&matches, capture_names);
     // add the ids of all tree-sitter nodes that were identified as a multi line string.
     // we want to treat them as a leaf too.
     specified_leaf_nodes.extend(
         matches
             .iter()
             .flat_map(|m| &m.captures)
-            .filter(|c| c.name(&capture_names) == "multi_line_string")
+            .filter(|c| c.name(capture_names) == "multi_line_string")
             .map(|c| c.node().id()),
     );
     // add the ids of all tree-sitter nodes that the call site wants us to treat as a leaf.
@@ -550,7 +550,7 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
             match m
                 .captures
                 .iter()
-                .filter(|c| c.name(&capture_names) == name)
+                .filter(|c| c.name(capture_names) == name)
                 .take(2)
                 .collect::<Vec<_>>()
                 .as_slice()
@@ -602,7 +602,7 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
 
         m.captures.retain(|c| {
             !matches!(
-                c.name(&capture_names).deref(),
+                c.name(capture_names).deref(),
                 "multi_line_string.start" | "multi_line_string.end"
             )
         });
@@ -610,13 +610,13 @@ pub(crate) fn apply_query_tree_with_forced_leaves(
         // If any capture is a do_nothing, then do nothing.
         if m.captures
             .iter()
-            .any(|c| c.name(&capture_names) == "do_nothing")
+            .any(|c| c.name(capture_names) == "do_nothing")
         {
             continue;
         }
 
         for c in m.captures {
-            let name = c.name(&capture_names);
+            let name = c.name(capture_names);
             atoms.resolve_capture(&name, &c.node(), &predicates)?;
         }
     }

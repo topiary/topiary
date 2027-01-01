@@ -77,16 +77,6 @@ mod wasm {
         pub fn new(row: u32, column: u32) -> Self {
             topiary_web_tree_sitter_sys::Point::new(row, column).into()
         }
-
-        #[inline]
-        pub fn column(&self) -> u32 {
-            self.inner.column()
-        }
-
-        #[inline]
-        pub fn row(&self) -> u32 {
-            self.inner.row()
-        }
     }
 
     impl std::fmt::Debug for Point {
@@ -106,6 +96,15 @@ mod wasm {
             let row = Default::default();
             let column = Default::default();
             Self::new(row, column)
+        }
+    }
+
+    impl std::ops::Deref for Point {
+        type Target = topiary_web_tree_sitter_sys::Point;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
         }
     }
 

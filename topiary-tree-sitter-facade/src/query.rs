@@ -35,11 +35,6 @@ mod native {
         }
 
         #[inline]
-        pub fn capture_names(&self) -> Vec<&str> {
-            self.inner.capture_names().to_vec()
-        }
-
-        #[inline]
         pub fn general_predicates(&self, index: usize) -> Vec<QueryPredicate<'_>> {
             self.inner
                 .general_predicates(index)
@@ -47,36 +42,27 @@ mod native {
                 .map(Into::into)
                 .collect()
         }
-
-        #[inline]
-        pub fn property_settings(&self, index: usize) -> Vec<&tree_sitter::QueryProperty> {
-            self.inner.property_settings(index).iter().collect()
-        }
-
-        #[inline]
-        pub fn pattern_count(&self) -> usize {
-            self.inner.pattern_count()
-        }
-
-        #[inline]
-        pub fn disable_pattern(&mut self, index: usize) {
-            self.inner.disable_pattern(index)
-        }
-
-        #[inline]
-        pub fn start_byte_for_pattern(&self, pattern_index: usize) -> usize {
-            self.inner.start_byte_for_pattern(pattern_index)
-        }
-
-        #[inline]
-        pub fn end_byte_for_pattern(&self, pattern_index: usize) -> usize {
-            self.inner.end_byte_for_pattern(pattern_index)
-        }
     }
 
     impl std::fmt::Debug for Query {
         fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
             std::fmt::Debug::fmt(&self.inner, fmt)
+        }
+    }
+
+    impl std::ops::Deref for Query {
+        type Target = tree_sitter::Query;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
+        }
+    }
+
+    impl std::ops::DerefMut for Query {
+        #[inline]
+        fn deref_mut(&mut self) -> &mut Self::Target {
+            &mut self.inner
         }
     }
 
@@ -139,10 +125,10 @@ mod wasm {
         }
 
         #[inline]
-        pub fn capture_names(&self) -> Vec<&str> {
+        pub fn capture_names(&self) -> &[&str] {
             // The Wasm code does not use this when looking up
             // QueryCapture::name, the way the native code needs to.
-            vec![]
+            &[]
         }
 
         #[inline]

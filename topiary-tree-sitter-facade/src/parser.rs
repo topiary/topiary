@@ -89,17 +89,6 @@ mod native {
                 .map(Into::into))
         }
 
-        #[cfg(unix)]
-        #[inline]
-        pub fn print_dot_graphs(&mut self, file: &impl std::os::unix::io::AsRawFd) {
-            self.inner.print_dot_graphs(file)
-        }
-
-        #[inline]
-        pub fn reset(&mut self) {
-            self.inner.reset()
-        }
-
         #[inline]
         pub fn set_included_ranges(&mut self, ranges: &[Range]) -> Result<(), IncludedRangesError> {
             let ranges = ranges.iter().map(|range| range.inner).collect::<Vec<_>>();
@@ -115,10 +104,21 @@ mod native {
         pub fn set_logger(&mut self, logger: Option<Logger<'static>>) {
             self.inner.set_logger(logger)
         }
+    }
+
+    impl std::ops::Deref for Parser {
+        type Target = tree_sitter::Parser;
 
         #[inline]
-        pub fn stop_printing_dot_graphs(&mut self) {
-            self.inner.stop_printing_dot_graphs()
+        fn deref(&self) -> &Self::Target {
+            &self.inner
+        }
+    }
+
+    impl std::ops::DerefMut for Parser {
+        #[inline]
+        fn deref_mut(&mut self) -> &mut Self::Target {
+            &mut self.inner
         }
     }
 
