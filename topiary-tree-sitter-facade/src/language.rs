@@ -6,9 +6,12 @@ mod native {
         pub(crate) inner: tree_sitter::LanguageRef<'a>,
     }
 
-    impl LanguageRef<'_> {
-        pub fn field_count(&self) -> usize {
-            self.inner.field_count()
+    impl<'a> std::ops::Deref for LanguageRef<'a> {
+        type Target = tree_sitter::LanguageRef<'a>;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
         }
     }
 
@@ -30,22 +33,8 @@ mod native {
         }
 
         #[inline]
-        pub fn field_id_for_name(
-            &self,
-            field_name: impl AsRef<[u8]>,
-        ) -> Option<std::num::NonZeroU16> {
-            let field_name = field_name.as_ref();
-            self.inner.field_id_for_name(field_name)
-        }
-
-        #[inline]
         pub fn field_name_for_id(&self, field_id: u16) -> Option<Cow<'_, str>> {
             self.inner.field_name_for_id(field_id).map(Into::into)
-        }
-
-        #[inline]
-        pub fn id_for_node_kind(&self, kind: &str, named: bool) -> u16 {
-            self.inner.id_for_node_kind(kind, named)
         }
 
         #[inline]
@@ -59,29 +48,23 @@ mod native {
         }
 
         #[inline]
-        pub fn node_kind_is_named(&self, id: u16) -> bool {
-            self.inner.node_kind_is_named(id)
-        }
-
-        #[inline]
-        pub fn node_kind_is_visible(&self, id: u16) -> bool {
-            self.inner.node_kind_is_visible(id)
-        }
-
-        #[inline]
         pub fn version(&self) -> u32 {
             u32::try_from(self.inner.abi_version()).unwrap()
-        }
-
-        #[inline]
-        pub fn name(&self) -> Option<&'static str> {
-            self.inner.name()
         }
     }
 
     impl std::fmt::Debug for Language {
         fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
             std::fmt::Debug::fmt(&self.inner, fmt)
+        }
+    }
+
+    impl std::ops::Deref for Language {
+        type Target = tree_sitter::Language;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
         }
     }
 
@@ -124,11 +107,6 @@ mod wasm {
 
     impl Language {
         #[inline]
-        pub fn field_count(&self) -> u16 {
-            self.inner.field_count()
-        }
-
-        #[inline]
         pub fn field_id_for_name(&self, field_name: impl AsRef<[u8]>) -> Option<u16> {
             let field_name = field_name.as_ref();
             let field_name = unsafe { std::str::from_utf8_unchecked(field_name) };
@@ -141,39 +119,23 @@ mod wasm {
         }
 
         #[inline]
-        pub fn id_for_node_kind(&self, kind: &str, named: bool) -> u16 {
-            self.inner.id_for_node_kind(kind, named)
-        }
-
-        #[inline]
-        pub fn node_kind_count(&self) -> u16 {
-            self.inner.node_kind_count()
-        }
-
-        #[inline]
         pub fn node_kind_for_id(&self, id: u16) -> Option<Cow<str>> {
             self.inner.node_kind_for_id(id).map(Into::into)
-        }
-
-        #[inline]
-        pub fn node_kind_is_named(&self, id: u16) -> bool {
-            self.inner.node_kind_is_named(id)
-        }
-
-        #[inline]
-        pub fn node_kind_is_visible(&self, id: u16) -> bool {
-            self.inner.node_kind_is_visible(id)
-        }
-
-        #[inline]
-        pub fn version(&self) -> u32 {
-            self.inner.version()
         }
     }
 
     impl std::fmt::Debug for Language {
         fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
             std::fmt::Debug::fmt(&self.inner, fmt)
+        }
+    }
+
+    impl std::ops::Deref for Language {
+        type Target = topiary_web_tree_sitter_sys::Language;
+
+        #[inline]
+        fn deref(&self) -> &Self::Target {
+            &self.inner
         }
     }
 
