@@ -24,7 +24,7 @@ in
     src = final.fetchCrate {
       pname = "wasm-bindgen-cli";
       version = wasmBindgenVersion;
-      hash = "sha256-9Og1O/6/VC3sc5hBjoIWBErmLW2UHGMsTQO+6+m/dng=";
+      hash = "sha256-0pbTFWToqP5jwtI3gB4b22w3nOTHJX79sV8hlV+4Vr4=";
     };
 
     cargoDeps = final.rustPlatform.fetchCargoVendor {
