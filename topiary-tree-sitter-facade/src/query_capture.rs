@@ -1,6 +1,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
     use crate::node::Node;
+    use delegate::delegate;
     use std::borrow::Cow;
 
     #[derive(Clone)]
@@ -9,9 +10,12 @@ mod native {
     }
 
     impl QueryCapture<'_> {
-        #[inline]
-        pub fn node(&self) -> Node<'_> {
-            self.inner.node.into()
+        delegate! {
+            to self.inner {
+                #[field(node)]
+                #[into]
+                pub fn node(&self) -> Node<'_>;
+            }
         }
 
         #[inline]
@@ -54,6 +58,7 @@ pub use native::*;
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use crate::node::Node;
+    use delegate::delegate;
     use std::borrow::Cow;
 
     #[derive(Clone)]
@@ -63,9 +68,11 @@ mod wasm {
     }
 
     impl<'a> QueryCapture<'a> {
-        #[inline]
-        pub fn node(&self) -> Node {
-            self.inner.node().into()
+        delegate! {
+            to self.inner {
+                #[into]
+                pub fn node(&self) -> Node;
+            }
         }
 
         #[inline]

@@ -1,5 +1,6 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
+    use delegate::delegate;
     use std::{borrow::Cow, convert::TryFrom};
 
     pub struct LanguageRef<'a> {
@@ -27,29 +28,23 @@ mod native {
     }
 
     impl Language {
-        #[inline]
-        pub fn field_count(&self) -> u16 {
-            u16::try_from(self.inner.field_count()).unwrap()
-        }
-
-        #[inline]
-        pub fn field_name_for_id(&self, field_id: u16) -> Option<Cow<'_, str>> {
-            self.inner.field_name_for_id(field_id).map(Into::into)
-        }
-
-        #[inline]
-        pub fn node_kind_count(&self) -> u16 {
-            u16::try_from(self.inner.node_kind_count()).unwrap()
-        }
-
-        #[inline]
-        pub fn node_kind_for_id(&self, id: u16) -> Option<Cow<'_, str>> {
-            self.inner.node_kind_for_id(id).map(Into::into)
-        }
-
-        #[inline]
-        pub fn version(&self) -> u32 {
-            u32::try_from(self.inner.abi_version()).unwrap()
+        delegate! {
+            #[expr($.map(Into::into))]
+            to self.inner {
+                pub fn field_name_for_id(&self, field_id: u16) -> Option<Cow<'_, str>>;
+                pub fn node_kind_for_id(&self, id: u16) -> Option<Cow<'_, str>>;
+            }
+            // `tree_sitter` counts are `usize`; the facade uses the narrower
+            // types of the `web-tree-sitter` API.
+            to self.inner {
+                #[expr(u16::try_from($).unwrap())]
+                pub fn field_count(&self) -> u16;
+                #[expr(u16::try_from($).unwrap())]
+                pub fn node_kind_count(&self) -> u16;
+                #[call(abi_version)]
+                #[expr(u32::try_from($).unwrap())]
+                pub fn version(&self) -> u32;
+            }
         }
     }
 
@@ -98,6 +93,7 @@ pub use native::*;
 
 #[cfg(target_arch = "wasm32")]
 mod wasm {
+    use delegate::delegate;
     use std::borrow::Cow;
 
     #[derive(Clone, PartialEq)]
@@ -113,14 +109,12 @@ mod wasm {
             self.inner.field_id_for_name(field_name)
         }
 
-        #[inline]
-        pub fn field_name_for_id(&self, field_id: u16) -> Option<Cow<str>> {
-            self.inner.field_name_for_id(field_id).map(Into::into)
-        }
-
-        #[inline]
-        pub fn node_kind_for_id(&self, id: u16) -> Option<Cow<str>> {
-            self.inner.node_kind_for_id(id).map(Into::into)
+        delegate! {
+            #[expr($.map(Into::into))]
+            to self.inner {
+                pub fn field_name_for_id(&self, field_id: u16) -> Option<Cow<str>>;
+                pub fn node_kind_for_id(&self, id: u16) -> Option<Cow<str>>;
+            }
         }
     }
 

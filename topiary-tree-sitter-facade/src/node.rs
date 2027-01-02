@@ -4,6 +4,7 @@ mod native {
         input_edit::InputEdit, language::LanguageRef, point::Point, range::Range,
         tree_cursor::TreeCursor,
     };
+    use delegate::delegate;
     use std::{borrow::Cow, convert::TryFrom};
 
     #[derive(Clone, Copy, Eq, Hash, PartialEq)]
@@ -12,24 +13,47 @@ mod native {
     }
 
     impl<'tree> Node<'tree> {
-        #[inline]
-        pub fn child(&self, i: u32) -> Option<Self> {
-            self.inner.child(i).map(Into::into)
-        }
-
-        #[inline]
-        pub fn child_by_field_id(&self, field_id: u16) -> Option<Self> {
-            self.inner.child_by_field_id(field_id).map(Into::into)
-        }
-
-        #[inline]
-        pub fn child_by_field_name(&self, field_name: impl AsRef<[u8]>) -> Option<Self> {
-            self.inner.child_by_field_name(field_name).map(Into::into)
-        }
-
-        #[inline]
-        pub fn child_count(&self) -> u32 {
-            u32::try_from(self.inner.child_count()).unwrap()
+        delegate! {
+            // Wrap the `tree_sitter` result in the corresponding facade type.
+            #[into]
+            to self.inner {
+                pub fn end_position(&self) -> Point;
+                pub fn kind(&self) -> Cow<'_, str>;
+                pub fn language(&self) -> LanguageRef<'_>;
+                pub fn range(&self) -> Range;
+                pub fn start_position(&self) -> Point;
+                pub fn walk(&self) -> TreeCursor<'tree>;
+            }
+            // Same, but for results wrapped in `Option`/`Result`.
+            #[expr($.map(Into::into))]
+            to self.inner {
+                pub fn child(&self, i: u32) -> Option<Self>;
+                pub fn child_by_field_id(&self, field_id: u16) -> Option<Self>;
+                pub fn child_by_field_name(&self, field_name: impl AsRef<[u8]>) -> Option<Self>;
+                pub fn named_child(&self, i: u32) -> Option<Self>;
+                pub fn next_named_sibling(&self) -> Option<Self>;
+                pub fn next_sibling(&self) -> Option<Self>;
+                pub fn parent(&self) -> Option<Self>;
+                pub fn prev_named_sibling(&self) -> Option<Self>;
+                pub fn prev_sibling(&self) -> Option<Self>;
+                pub fn utf8_text<'a>(
+                    &self,
+                    source: &'a [u8],
+                ) -> Result<Cow<'a, str>, std::str::Utf8Error>;
+            }
+            // `tree_sitter` counts/offsets are `usize`; the facade uses `u32`
+            // to match the `web-tree-sitter` API.
+            #[expr(u32::try_from($).unwrap())]
+            to self.inner {
+                pub fn child_count(&self) -> u32;
+                pub fn end_byte(&self) -> u32;
+                pub fn named_child_count(&self) -> u32;
+                pub fn start_byte(&self) -> u32;
+            }
+            to self.inner.language() {
+                #[call(name)]
+                pub fn language_name(&self) -> Option<&'static str>;
+            }
         }
 
         #[inline]
@@ -82,43 +106,8 @@ mod native {
         }
 
         #[inline]
-        pub fn end_byte(&self) -> u32 {
-            u32::try_from(self.inner.end_byte()).unwrap()
-        }
-
-        #[inline]
-        pub fn end_position(&self) -> Point {
-            self.inner.end_position().into()
-        }
-
-        #[inline]
         pub fn is_extra(&self) -> bool {
             self.inner.is_named()
-        }
-
-        #[inline]
-        pub fn kind(&self) -> Cow<'_, str> {
-            self.inner.kind().into()
-        }
-
-        #[inline]
-        pub fn language(&self) -> LanguageRef<'_> {
-            self.inner.language().into()
-        }
-
-        #[inline]
-        pub fn language_name(&self) -> Option<&'static str> {
-            self.inner.language().name()
-        }
-
-        #[inline]
-        pub fn named_child(&self, i: u32) -> Option<Self> {
-            self.inner.named_child(i).map(Into::into)
-        }
-
-        #[inline]
-        pub fn named_child_count(&self) -> u32 {
-            u32::try_from(self.inner.named_child_count()).unwrap()
         }
 
         #[inline]
@@ -141,56 +130,6 @@ mod native {
             self.inner
                 .named_descendant_for_point_range(start.inner, end.inner)
                 .map(Into::into)
-        }
-
-        #[inline]
-        pub fn next_named_sibling(&self) -> Option<Self> {
-            self.inner.next_named_sibling().map(Into::into)
-        }
-
-        #[inline]
-        pub fn next_sibling(&self) -> Option<Self> {
-            self.inner.next_sibling().map(Into::into)
-        }
-
-        #[inline]
-        pub fn parent(&self) -> Option<Self> {
-            self.inner.parent().map(Into::into)
-        }
-
-        #[inline]
-        pub fn prev_named_sibling(&self) -> Option<Self> {
-            self.inner.prev_named_sibling().map(Into::into)
-        }
-
-        #[inline]
-        pub fn prev_sibling(&self) -> Option<Self> {
-            self.inner.prev_sibling().map(Into::into)
-        }
-
-        #[inline]
-        pub fn range(&self) -> Range {
-            self.inner.range().into()
-        }
-
-        #[inline]
-        pub fn start_byte(&self) -> u32 {
-            u32::try_from(self.inner.start_byte()).unwrap()
-        }
-
-        #[inline]
-        pub fn start_position(&self) -> Point {
-            self.inner.start_position().into()
-        }
-
-        #[inline]
-        pub fn utf8_text<'a>(&self, source: &'a [u8]) -> Result<Cow<'a, str>, std::str::Utf8Error> {
-            self.inner.utf8_text(source).map(Into::into)
-        }
-
-        #[inline]
-        pub fn walk(&self) -> TreeCursor<'tree> {
-            self.inner.walk().into()
         }
     }
 
@@ -243,6 +182,7 @@ pub use native::*;
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use crate::{input_edit::InputEdit, point::Point, range::Range, tree_cursor::TreeCursor};
+    use delegate::delegate;
     use std::borrow::Cow;
     use topiary_web_tree_sitter_sys::SyntaxNode;
     use wasm_bindgen::{JsCast, prelude::*};
@@ -254,6 +194,52 @@ mod wasm {
     }
 
     impl<'tree> Node<'tree> {
+        delegate! {
+            // Wrap the `web-tree-sitter` result in the corresponding facade type.
+            #[into]
+            to self.inner {
+                pub fn end_position(&self) -> Point;
+                pub fn start_position(&self) -> Point;
+                pub fn walk(&self) -> TreeCursor<'tree>;
+                // FIXME: check that this is correct
+                #[allow(clippy::wrong_self_convention)]
+                #[call(to_string)]
+                pub fn to_sexp(&self) -> String;
+            }
+            // Same, but for results wrapped in `Option`.
+            #[expr($.map(Into::into))]
+            to self.inner {
+                pub fn child(&self, i: u32) -> Option<Self>;
+                #[call(child_for_field_id)]
+                pub fn child_by_field_id(&self, field_id: u16) -> Option<Self>;
+                #[call(descendant_for_index_range)]
+                pub fn descendant_for_byte_range(&self, start: u32, end: u32) -> Option<Self>;
+                pub fn named_child(&self, i: u32) -> Option<Self>;
+                #[call(named_descendant_for_index_range)]
+                pub fn named_descendant_for_byte_range(&self, start: u32, end: u32)
+                    -> Option<Self>;
+                pub fn next_named_sibling(&self) -> Option<Self>;
+                pub fn next_sibling(&self) -> Option<Self>;
+                pub fn parent(&self) -> Option<Self>;
+                #[call(previous_named_sibling)]
+                pub fn prev_named_sibling(&self) -> Option<Self>;
+                #[call(previous_sibling)]
+                pub fn prev_sibling(&self) -> Option<Self>;
+            }
+            to self.inner {
+                // FIXME: this returns end character offset instead of byte offset
+                #[call(end_index)]
+                pub fn end_byte(&self) -> u32;
+                // FIXME: this returns start character offset instead of byte offset
+                #[call(start_index)]
+                pub fn start_byte(&self) -> u32;
+                #[call(type_id)]
+                pub fn kind_id(&self) -> u16;
+                #[expr($ as usize)]
+                pub fn id(&self) -> usize;
+            }
+        }
+
         // FIXME: check that this is correct
         #[inline]
         pub fn byte_range(&self) -> std::ops::Range<usize> {
@@ -268,16 +254,6 @@ mod wasm {
                 .try_into()
                 .expect("`usize` and `u32` should be the same on `wasm32`.");
             start..end
-        }
-
-        #[inline]
-        pub fn child(&self, i: u32) -> Option<Self> {
-            self.inner.child(i).map(Into::into)
-        }
-
-        #[inline]
-        pub fn child_by_field_id(&self, field_id: u16) -> Option<Self> {
-            self.inner.child_for_field_id(field_id).map(Into::into)
         }
 
         #[inline]
@@ -336,13 +312,6 @@ mod wasm {
         }
 
         #[inline]
-        pub fn descendant_for_byte_range(&self, start: u32, end: u32) -> Option<Self> {
-            self.inner
-                .descendant_for_index_range(start, end)
-                .map(Into::into)
-        }
-
-        #[inline]
         pub fn descendant_for_point_range(&self, start: Point, end: Point) -> Option<Self> {
             self.inner
                 .descendant_for_position_range(&start.inner, &end.inner)
@@ -352,22 +321,6 @@ mod wasm {
         #[inline]
         pub fn edit(&mut self, _edit: &InputEdit) {
             unimplemented!()
-        }
-
-        // FIXME: this returns end character offset instead of byte offset
-        #[inline]
-        pub fn end_byte(&self) -> u32 {
-            self.inner.end_index()
-        }
-
-        #[inline]
-        pub fn end_position(&self) -> Point {
-            self.inner.end_position().into()
-        }
-
-        #[inline]
-        pub fn id(&self) -> usize {
-            self.inner.id() as usize
         }
 
         #[inline]
@@ -386,16 +339,6 @@ mod wasm {
         }
 
         #[inline]
-        pub fn kind_id(&self) -> u16 {
-            self.inner.type_id()
-        }
-
-        #[inline]
-        pub fn named_child(&self, i: u32) -> Option<Self> {
-            self.inner.named_child(i).map(Into::into)
-        }
-
-        #[inline]
         pub fn named_children<'a>(
             &self,
             _cursor: &'a mut TreeCursor<'tree>,
@@ -408,42 +351,10 @@ mod wasm {
         }
 
         #[inline]
-        pub fn named_descendant_for_byte_range(&self, start: u32, end: u32) -> Option<Self> {
-            self.inner
-                .named_descendant_for_index_range(start, end)
-                .map(Into::into)
-        }
-
-        #[inline]
         pub fn named_descendant_for_point_range(&self, start: Point, end: Point) -> Option<Self> {
             self.inner
                 .named_descendant_for_position_range(&start.inner, &end.inner)
                 .map(Into::into)
-        }
-
-        #[inline]
-        pub fn next_named_sibling(&self) -> Option<Self> {
-            self.inner.next_named_sibling().map(Into::into)
-        }
-
-        #[inline]
-        pub fn next_sibling(&self) -> Option<Self> {
-            self.inner.next_sibling().map(Into::into)
-        }
-
-        #[inline]
-        pub fn parent(&self) -> Option<Self> {
-            self.inner.parent().map(Into::into)
-        }
-
-        #[inline]
-        pub fn prev_named_sibling(&self) -> Option<Self> {
-            self.inner.previous_named_sibling().map(Into::into)
-        }
-
-        #[inline]
-        pub fn prev_sibling(&self) -> Option<Self> {
-            self.inner.previous_sibling().map(Into::into)
         }
 
         // FIXME: check that this is correct
@@ -462,24 +373,6 @@ mod wasm {
             .into()
         }
 
-        // FIXME: this returns start character offset instead of byte offset
-        #[inline]
-        pub fn start_byte(&self) -> u32 {
-            self.inner.start_index()
-        }
-
-        #[inline]
-        pub fn start_position(&self) -> Point {
-            self.inner.start_position().into()
-        }
-
-        // FIXME: check that this is correct
-        #[inline]
-        #[allow(clippy::wrong_self_convention)]
-        pub fn to_sexp(&self) -> String {
-            self.inner.to_string().into()
-        }
-
         // source should not be used in wasm because start_byte is character offset instead of byte offset
         // this is caused by different string encoding in JS and Rust
         #[inline]
@@ -493,11 +386,6 @@ mod wasm {
         #[inline]
         pub fn utf16_text<'a>(&self, _source: &'a [u16]) -> &'a [u16] {
             unimplemented!()
-        }
-
-        #[inline]
-        pub fn walk(&self) -> TreeCursor<'tree> {
-            self.inner.walk().into()
         }
     }
 
