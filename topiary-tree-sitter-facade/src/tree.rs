@@ -4,6 +4,7 @@ mod native {
         input_edit::InputEdit, language::LanguageRef, node::Node, range::Range,
         tree_cursor::TreeCursor,
     };
+    use delegate::delegate;
 
     #[derive(Clone)]
     pub struct Tree {
@@ -11,6 +12,16 @@ mod native {
     }
 
     impl Tree {
+        delegate! {
+            // Wrap the `tree_sitter` result in the corresponding facade type.
+            #[into]
+            to self.inner {
+                pub fn language(&self) -> LanguageRef<'_>;
+                pub fn root_node(&self) -> Node<'_>;
+                pub fn walk(&self) -> TreeCursor<'_>;
+            }
+        }
+
         pub fn edit(&mut self, edit: &InputEdit) {
             self.inner.edit(&edit.inner);
         }
@@ -19,18 +30,6 @@ mod native {
             self.inner
                 .changed_ranges(&other.inner)
                 .map(|inner| Range { inner })
-        }
-
-        pub fn language(&self) -> LanguageRef<'_> {
-            Into::into(self.inner.language())
-        }
-
-        pub fn root_node(&self) -> Node<'_> {
-            self.inner.root_node().into()
-        }
-
-        pub fn walk(&self) -> TreeCursor<'_> {
-            self.inner.walk().into()
         }
     }
 
@@ -67,6 +66,7 @@ mod wasm {
         input_edit::InputEdit, language::Language, node::Node, range::Range,
         tree_cursor::TreeCursor,
     };
+    use delegate::delegate;
     use wasm_bindgen::JsCast;
 
     pub struct Tree {
@@ -74,6 +74,17 @@ mod wasm {
     }
 
     impl Tree {
+        delegate! {
+            // Wrap the `web-tree-sitter` result in the corresponding facade type.
+            #[into]
+            to self.inner {
+                #[call(get_language)]
+                pub fn language(&self) -> Language;
+                pub fn root_node(&self) -> Node<'_>;
+                pub fn walk(&self) -> TreeCursor<'_>;
+            }
+        }
+
         pub fn edit(&mut self, edit: &InputEdit) {
             let edit = {
                 let start_index = edit.start_byte();
@@ -105,18 +116,6 @@ mod wasm {
                         .unchecked_into::<topiary_web_tree_sitter_sys::Range>()
                         .into()
                 })
-        }
-
-        pub fn language(&self) -> Language {
-            self.inner.get_language().into()
-        }
-
-        pub fn root_node(&self) -> Node<'_> {
-            self.inner.root_node().into()
-        }
-
-        pub fn walk(&self) -> TreeCursor<'_> {
-            self.inner.walk().into()
         }
     }
 

@@ -1,5 +1,6 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
+    use delegate::delegate;
 
     #[derive(Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub struct Point {
@@ -12,15 +13,15 @@ mod native {
             tree_sitter::Point::new(row as usize, column as usize).into()
         }
 
-        #[inline]
-        pub fn column(&self) -> u32 {
+        delegate! {
             // we don't expect files to have more than 2^32 lines
-            self.inner.column as u32
-        }
-
-        #[inline]
-        pub fn row(&self) -> u32 {
-            self.inner.row as u32
+            #[expr($ as u32)]
+            to self.inner {
+                #[field(column)]
+                pub fn column(&self) -> u32;
+                #[field(row)]
+                pub fn row(&self) -> u32;
+            }
         }
     }
 

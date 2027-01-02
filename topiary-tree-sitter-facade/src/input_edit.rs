@@ -1,6 +1,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
     use crate::point::Point;
+    use delegate::delegate;
     use std::convert::TryFrom;
 
     #[derive(Clone, Eq, PartialEq)]
@@ -35,37 +36,29 @@ mod native {
             .into()
         }
 
-        #[inline]
-        pub fn new_end_byte(&self) -> u32 {
-            u32::try_from(self.inner.new_end_byte).unwrap()
-        }
-
-        #[inline]
-        pub fn new_end_position(&self) -> Point {
-            let inner = self.inner.new_end_position;
-            Point { inner }
-        }
-
-        #[inline]
-        pub fn old_end_byte(&self) -> u32 {
-            u32::try_from(self.inner.old_end_byte).unwrap()
-        }
-
-        #[inline]
-        pub fn old_end_position(&self) -> Point {
-            let inner = self.inner.old_end_position;
-            Point { inner }
-        }
-
-        #[inline]
-        pub fn start_byte(&self) -> u32 {
-            u32::try_from(self.inner.start_byte).unwrap()
-        }
-
-        #[inline]
-        pub fn start_position(&self) -> Point {
-            let inner = self.inner.start_position;
-            Point { inner }
+        delegate! {
+            to self.inner {
+                // `tree_sitter` offsets are `usize`; the facade uses `u32` to
+                // match the `web-tree-sitter` API.
+                #[field(new_end_byte)]
+                #[expr(u32::try_from($).unwrap())]
+                pub fn new_end_byte(&self) -> u32;
+                #[field(old_end_byte)]
+                #[expr(u32::try_from($).unwrap())]
+                pub fn old_end_byte(&self) -> u32;
+                #[field(start_byte)]
+                #[expr(u32::try_from($).unwrap())]
+                pub fn start_byte(&self) -> u32;
+                #[field(new_end_position)]
+                #[into]
+                pub fn new_end_position(&self) -> Point;
+                #[field(old_end_position)]
+                #[into]
+                pub fn old_end_position(&self) -> Point;
+                #[field(start_position)]
+                #[into]
+                pub fn start_position(&self) -> Point;
+            }
         }
     }
 
@@ -108,6 +101,7 @@ pub use native::*;
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use crate::point::Point;
+    use delegate::delegate;
 
     #[derive(Clone, Eq, PartialEq)]
     pub struct InputEdit {
@@ -138,37 +132,21 @@ mod wasm {
             .into()
         }
 
-        #[inline]
-        pub fn new_end_byte(&self) -> u32 {
-            self.inner.new_end_index()
-        }
-
-        #[inline]
-        pub fn new_end_position(&self) -> Point {
-            let inner = self.inner.new_end_position();
-            Point { inner }
-        }
-
-        #[inline]
-        pub fn old_end_byte(&self) -> u32 {
-            self.inner.old_end_index()
-        }
-
-        #[inline]
-        pub fn old_end_position(&self) -> Point {
-            let inner = self.inner.old_end_position();
-            Point { inner }
-        }
-
-        #[inline]
-        pub fn start_byte(&self) -> u32 {
-            self.inner.start_index()
-        }
-
-        #[inline]
-        pub fn start_position(&self) -> Point {
-            let inner = self.inner.start_position();
-            Point { inner }
+        delegate! {
+            to self.inner {
+                #[call(new_end_index)]
+                pub fn new_end_byte(&self) -> u32;
+                #[call(old_end_index)]
+                pub fn old_end_byte(&self) -> u32;
+                #[call(start_index)]
+                pub fn start_byte(&self) -> u32;
+                #[into]
+                pub fn new_end_position(&self) -> Point;
+                #[into]
+                pub fn old_end_position(&self) -> Point;
+                #[into]
+                pub fn start_position(&self) -> Point;
+            }
         }
     }
 

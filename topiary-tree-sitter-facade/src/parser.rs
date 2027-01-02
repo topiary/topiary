@@ -10,6 +10,7 @@ mod native {
         range::Range,
         tree::Tree,
     };
+    use delegate::delegate;
     use std::convert::TryFrom;
 
     pub struct Parser {
@@ -23,14 +24,14 @@ mod native {
             Ok(Self { inner })
         }
 
-        #[inline]
-        pub fn language(&self) -> Option<LanguageRef<'_>> {
-            self.inner.language().map(Into::into)
-        }
-
-        #[inline]
-        pub fn logger(&self) -> Option<LoggerReturn<'_, '_>> {
-            self.inner.logger().map(LoggerReturn::new)
+        delegate! {
+            to self.inner {
+                #[expr($.map(Into::into))]
+                pub fn language(&self) -> Option<LanguageRef<'_>>;
+                #[expr($.map(LoggerReturn::new))]
+                pub fn logger(&self) -> Option<LoggerReturn<'_, '_>>;
+                pub fn set_logger(&mut self, logger: Option<Logger<'static>>);
+            }
         }
 
         #[inline]
@@ -99,11 +100,6 @@ mod native {
         pub fn set_language(&mut self, language: &Language) -> Result<(), LanguageError> {
             self.inner.set_language(&language.inner).map_err(Into::into)
         }
-
-        #[inline]
-        pub fn set_logger(&mut self, logger: Option<Logger<'static>>) {
-            self.inner.set_logger(logger)
-        }
     }
 
     impl std::ops::Deref for Parser {
@@ -151,6 +147,7 @@ mod wasm {
         range::Range,
         tree::Tree,
     };
+    use delegate::delegate;
     use js_sys::{Function, JsString};
     use wasm_bindgen::{JsCast, prelude::*};
 
@@ -169,9 +166,16 @@ mod wasm {
             Ok(Self { inner, options })
         }
 
-        #[inline]
-        pub fn language(&self) -> Option<Language> {
-            self.inner.get_language().map(Into::into)
+        delegate! {
+            to self.inner {
+                #[call(get_language)]
+                #[expr($.map(Into::into))]
+                pub fn language(&self) -> Option<Language>;
+                pub fn reset(&mut self);
+                pub fn set_timeout_micros(&mut self, timeout_micros: f64);
+                #[call(get_timeout_micros)]
+                pub fn timeout_micros(&self) -> f64;
+            }
         }
 
         #[inline]
@@ -267,11 +271,6 @@ mod wasm {
         }
 
         #[inline]
-        pub fn reset(&mut self) {
-            self.inner.reset()
-        }
-
-        #[inline]
         pub fn set_included_ranges(&mut self, ranges: &[Range]) -> Result<(), IncludedRangesError> {
             // FIXME: check `ranges[i].end_byte <= ranges[i + 1].start_byte` or throw
             let ranges = ranges
@@ -301,20 +300,10 @@ mod wasm {
             }
         }
 
-        #[inline]
-        pub fn set_timeout_micros(&mut self, timeout_micros: f64) {
-            self.inner.set_timeout_micros(timeout_micros)
-        }
-
         // #[inline]
         // pub fn stop_printing_dot_graphs(&mut self) {
         //     unimplemented!()
         // }
-
-        #[inline]
-        pub fn timeout_micros(&self) -> f64 {
-            self.inner.get_timeout_micros()
-        }
     }
 
     impl Drop for Parser {

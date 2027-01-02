@@ -1,6 +1,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
     use crate::node::Node;
+    use delegate::delegate;
     use std::{borrow::Cow, convert::TryFrom};
 
     #[derive(Clone)]
@@ -9,9 +10,13 @@ mod native {
     }
 
     impl<'a> TreeCursor<'a> {
-        #[inline]
-        pub fn field_name(&self) -> Option<Cow<'_, str>> {
-            self.inner.field_name().map(Into::into)
+        delegate! {
+            to self.inner {
+                #[expr($.map(Into::into))]
+                pub fn field_name(&self) -> Option<Cow<'_, str>>;
+                #[into]
+                pub fn node(&self) -> Node<'a>;
+            }
         }
 
         #[inline]
@@ -20,12 +25,6 @@ mod native {
             self.inner
                 .goto_first_child_for_byte(index)
                 .map(|i| u32::try_from(i).unwrap())
-        }
-
-        #[inline]
-        pub fn node(&self) -> Node<'a> {
-            let inner = self.inner.node();
-            Node { inner }
         }
 
         #[inline]
@@ -70,6 +69,7 @@ pub use native::*;
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use crate::node::Node;
+    use delegate::delegate;
     use std::borrow::Cow;
 
     #[derive(Clone)]
@@ -79,9 +79,17 @@ mod wasm {
     }
 
     impl<'a> TreeCursor<'a> {
-        #[inline]
-        pub fn field_id(&self) -> Option<u16> {
-            self.inner.current_field_id()
+        delegate! {
+            to self.inner {
+                #[call(current_field_id)]
+                pub fn field_id(&self) -> Option<u16>;
+                pub fn goto_first_child(&mut self) -> bool;
+                pub fn goto_next_sibling(&mut self) -> bool;
+                pub fn goto_parent(&mut self) -> bool;
+                #[into]
+                #[call(current_node)]
+                pub fn node(&self) -> Node<'a>;
+            }
         }
 
         #[inline]
@@ -89,28 +97,6 @@ mod wasm {
             self.inner
                 .current_field_name()
                 .map(|name| From::<String>::from(name.into()))
-        }
-
-        #[inline]
-        pub fn goto_first_child(&mut self) -> bool {
-            self.inner.goto_first_child()
-        }
-
-        #[inline]
-        pub fn goto_next_sibling(&mut self) -> bool {
-            self.inner.goto_next_sibling()
-        }
-
-        #[inline]
-        pub fn goto_parent(&mut self) -> bool {
-            self.inner.goto_parent()
-        }
-
-        #[inline]
-        pub fn node(&self) -> Node<'a> {
-            let inner = self.inner.current_node();
-            let phantom = std::marker::PhantomData;
-            Node { inner, phantom }
         }
 
         #[inline]

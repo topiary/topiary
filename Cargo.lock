@@ -716,6 +716,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "delegate"
+version = "0.13.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "780eb241654bf097afb00fc5f054a09b687dad862e485fdcf8399bb056565370"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "diff"
 version = "0.1.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4694,6 +4705,7 @@ dependencies = [
 name = "topiary-tree-sitter-facade"
 version = "0.8.0"
 dependencies = [
+ "delegate",
  "js-sys",
  "streaming-iterator",
  "topiary-web-tree-sitter-sys",

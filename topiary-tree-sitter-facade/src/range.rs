@@ -2,6 +2,7 @@
 mod native {
 
     use crate::point::Point;
+    use delegate::delegate;
     use std::convert::TryFrom;
 
     #[derive(Clone, Copy, Eq, Hash, PartialEq)]
@@ -43,26 +44,23 @@ mod native {
             Self::new(start_byte, end_byte, start_point, &end_point)
         }
 
-        #[inline]
-        pub fn end_byte(&self) -> u32 {
-            u32::try_from(self.inner.end_byte).unwrap()
-        }
-
-        #[inline]
-        pub fn end_point(&self) -> Point {
-            let inner = self.inner.end_point;
-            Point { inner }
-        }
-
-        #[inline]
-        pub fn start_byte(&self) -> u32 {
-            u32::try_from(self.inner.start_byte).unwrap()
-        }
-
-        #[inline]
-        pub fn start_point(&self) -> Point {
-            let inner = self.inner.start_point;
-            Point { inner }
+        delegate! {
+            to self.inner {
+                // `tree_sitter` offsets are `usize`; the facade uses `u32` to
+                // match the `web-tree-sitter` API.
+                #[field(end_byte)]
+                #[expr(u32::try_from($).unwrap())]
+                pub fn end_byte(&self) -> u32;
+                #[field(start_byte)]
+                #[expr(u32::try_from($).unwrap())]
+                pub fn start_byte(&self) -> u32;
+                #[field(end_point)]
+                #[into]
+                pub fn end_point(&self) -> Point;
+                #[field(start_point)]
+                #[into]
+                pub fn start_point(&self) -> Point;
+            }
         }
     }
 
@@ -106,6 +104,7 @@ pub use native::*;
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use crate::point::Point;
+    use delegate::delegate;
 
     #[derive(Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub struct Range {
@@ -121,26 +120,19 @@ mod wasm {
                 .into()
         }
 
-        #[inline]
-        pub fn end_byte(&self) -> u32 {
-            self.inner.end_index()
-        }
-
-        #[inline]
-        pub fn end_point(&self) -> Point {
-            let inner = self.inner.end_position();
-            Point { inner }
-        }
-
-        #[inline]
-        pub fn start_byte(&self) -> u32 {
-            self.inner.start_index()
-        }
-
-        #[inline]
-        pub fn start_point(&self) -> Point {
-            let inner = self.inner.start_position();
-            Point { inner }
+        delegate! {
+            to self.inner {
+                #[call(end_index)]
+                pub fn end_byte(&self) -> u32;
+                #[call(start_index)]
+                pub fn start_byte(&self) -> u32;
+                #[into]
+                #[call(end_position)]
+                pub fn end_point(&self) -> Point;
+                #[into]
+                #[call(start_position)]
+                pub fn start_point(&self) -> Point;
+            }
         }
     }
 
